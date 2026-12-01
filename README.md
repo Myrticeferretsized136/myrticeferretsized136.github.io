@@ -1,20 +1,25 @@
-# Leyra
+# Leyra · Beyond your build.
 
-Leyra is a static, English-language Genshin Impact profile and build browser for Europe. Version 0.1.0 Alpha ships the interface with an empty data provider.
+Leyra is a non-commercial, English-language Genshin Impact showcase for European profiles. [GitHub Pages](https://leyraindex.github.io/) publishes from `main` at the repository root. Jekyll excludes the Edge Function, migration, and test files from the website.
 
-## Preview and hosting
+## Develop and verify
 
-Serve the parent directory of the checkout with `python3 -m http.server 3000` and visit `http://localhost:3000/Leyra/` when the checkout is named `Leyra`. GitHub Pages can serve the repository root from `main`. All assets are relative. Fragment routes work under the project subpath and can be reloaded without server rewrites.
+- Serve the checkout with `python3 -m http.server 3000` and open `http://localhost:3000/`. Navigation uses fragments and assets use relative paths.
+- Run `node --test tests/*.test.mjs` to test Enka normalization, UID masking, asset fallbacks, CV ratings, ranking ties, and incomplete builds.
+- The production Edge Function accepts the published site origin. Use a locally deployed function and set `LEYRA_ORIGIN=http://localhost:3000` for end-to-end development. Point `js/api.mjs` at the local function in your working copy.
+- The catalogue follows Enka's documented static metadata. No exact game patch is advertised. Icons are fetched from Enka on demand. The branded PNG card includes build information using local canvas drawing and omits third-party artwork.
 
-## Frontend boundaries
+## Supabase deployment
 
-- `js/app.mjs` handles navigation and browser interactions. List routes use `#players` and `#characters`. Detail routes use `#players/<public-id>`, `#characters/<catalogue-id>` and `#builds/<public-id>`.
-- `js/views.mjs` renders public records and handles empty states. `js/data.mjs` provides the empty alpha implementation and directory filtering.
-- Public player records use an opaque, letter-prefixed `id`, a visible `name`, and a four-digit string in `uidLastFour`. Profile records can supply showcase cards keyed by opaque build IDs. Build records supply character artwork, level, constellations, weapon, stat and talent pairs, and per-slot artifacts with main stat, substats, Crit Value, and set bonuses.
-- The alpha uses a UID suffix for local search and can return multiple matches. Queries stay in memory and out of URLs. For future exact UID lookup, accept user-entered full UIDs at a server-side lookup boundary and return only public records and opaque IDs.
+The production project is `rtofktdkjdblvwozdwil`. From the project root, use `supabase link --project-ref rtofktdkjdblvwozdwil`, review and apply pending migrations with `supabase db push`, then use `supabase functions deploy leyra --use-api`. Run these commands with an authorized Supabase CLI session. The function uses a guest HTTP endpoint with server-side validation, throttling, and service-only database privileges. Keep all secrets in Supabase. `LEYRA_ID_SECRET` may be configured as a stable private HMAC key before indexing starts. If omitted, the current server-side service-role key supplies the HMAC key. Changing the effective HMAC key invalidates existing opaque links and opt-out mappings.
 
-## Future backend work
+## Showcase lifecycle
 
-Introduce an asynchronous provider for public catalogue, player, and build reads. Keep Enka Network access, Supabase database access with privileged credentials, full UID mappings, indexing and caching on the server. Restrict indexing to publicly shared European showcases and support refresh, removal and opt-out without mass UID enumeration.
+1. A visitor explicitly submits a nine-digit European UID. The UID is used only in the request body and in the server-to-Enka lookup. The server derives opaque IDs using a keyed HMAC and keeps only the last four digits alongside sanitized snapshot data.
+2. Enka's TTL controls when another upstream request is permitted and how long a snapshot is visible. Database cleanup deletes expired snapshots and associated builds. No player polling, bulk discovery, or long-term archive runs. Refreshing requires re-entering the UID.
+3. Rankings only include valid five-artifact builds from active snapshots. Ties use SQL competition ranking. Top percentage is rank divided by the full eligible population, rounded up to one decimal place. Search does not change the population.
+4. Use **Request removal** on a profile to submit it for review. In the Supabase SQL editor, review `public.leyra_removal_requests`. After verifying ownership or eligibility outside the guest endpoint, run `select public.leyra_approve_removal('<opaque-profile-id>');` to remove the snapshot and prevent re-import.
 
-Add Supabase Auth and Discord OAuth separately from guest browsing. Enable account controls and UID linking once identity verification is configured. Build history, comparisons, leaderboards and damage calculations can use separate read models when those features are ready.
+Enka documents caching by TTL. Verify retention and redistribution permission with Enka before enabling a long-term archive. Discord sign-in and damage rankings are outside this release.
+
+[Enka API documentation](https://github.com/EnkaNetwork/API-docs) · [Supabase Edge Function settings](https://supabase.com/docs/guides/functions/function-configuration)

@@ -1,13 +1,4 @@
-// The alpha provider is local and intentionally has no indexed records.
-export const data = {
-  statistics: () => ({ players: null, builds: null }),
-  players: () => [],
-  characters: () => [],
-  profile: () => null,
-  build: () => null,
-};
-
-export const release = {
+export const previousRelease = {
   version: '0.1.0 Alpha',
   date: '2026-12-01',
   title: 'The Leyra foundation',
@@ -33,19 +24,14 @@ export function publicUid(lastFour) {
   return /^\d{4}$/.test(lastFour ?? '') ? `XXXXX${lastFour}` : '—';
 }
 
-export function searchPlayers(players, query, sort) {
-  const suffix = /^(?:\d{4}|\d{9,10})$/.test(query) ? query.slice(-4) : null;
-  const nameQuery = query.toLowerCase();
-  const matches = players.filter(player => {
-    if (!query) return true;
-    return player.name.toLowerCase().includes(nameQuery)
-      || (suffix !== null && player.uidLastFour === suffix);
-  });
-  const primary = {
-    name: (a, b) => a.name.localeCompare(b.name, 'en'),
-    rank: (a, b) => (b.rank ?? -1) - (a.rank ?? -1),
-    builds: (a, b) => (b.buildCount ?? -1) - (a.buildCount ?? -1),
-    updated: (a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
-  };
-  return matches.sort((a, b) => (primary[sort] ?? primary.updated)(a, b) || primary.name(a, b));
-}
+export const release = {
+  version: '0.2.0 Alpha',
+  date: '2026-12-01',
+  title: 'The Showcase Update',
+  summary: 'Explore the Enka character catalogue, inspect artifact CV, and share a compact Leyra build card.',
+  changes: {
+    Showcase: ['Character build cards with an optional branded PNG export.', 'Artifact CV breakdowns use substats only.'],
+    Catalogue: ['Search by character name and filter by element, weapon type, and rarity.'],
+    Index: ['Manual European showcase imports with TTL-bound visibility and per-character CV rankings.'],
+  },
+};

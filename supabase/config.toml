@@ -1,0 +1,4 @@
+project_id = "leyra"
+
+[functions.leyra]
+verify_jwt = false

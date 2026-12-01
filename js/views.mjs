@@ -1,10 +1,12 @@
-import { artifactCV, artifactRating, buildCV, rankBuilds } from './cv.mjs';
-import { data, isPublicId, publicUid, release, searchPlayers } from './data.mjs';
+import { artifactCV, artifactRating, buildCV } from './cv.mjs';
+import { isPublicId, publicUid, release, previousRelease } from './data.mjs';
+import { isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs';
 
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeText = value => String(value ?? '—').replace(/[&<>"']/g, char => entities[char]);
 const date = value => value ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value)) : '—';
+const timestamp = value => value ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 const url = (section, id) => isPublicId(id) ? `#${section}/${encodeURIComponent(id)}` : `#${section}`;
 const empty = (glyph, title, detail) => `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${title}</strong><p>${detail}</p></div>`;
 const heading = (title, detail) => `<div class="page-heading"><h1>${title}</h1><p>${detail}</p></div>`;
@@ -12,10 +14,8 @@ const search = (label, placeholder) => `<label class="input-wrap">${icon('search
 const select = (name, label, options) => `<label class="select-label"><span>${label}</span><select name="${name}">${Object.entries(options).map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}</select></label>`;
 
 function image(source, className) {
-  if (/^https:\/\/enka\.network\/ui\/UI_[A-Za-z0-9_]+\.png$/.test(source ?? '')) return `<img class="${className}" src="${escapeText(source)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
-  // Art from future public records must be staged as relative assets.
-  return /^assets\/[\w./-]+\.(?:png|webp|jpe?g|avif)$/i.test(source ?? '') && !source.includes('..')
-    ? `<img class="${className}" src="${escapeText(source)}" alt="" loading="lazy">`
+  return isGameAsset(source)
+    ? `<img class="${className}" data-fallback src="${escapeText(source)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
     : `<span class="${className} image-placeholder">${icon('star')}</span>`;
 }
 
@@ -42,8 +42,8 @@ function panelHeading(glyph, title, href, link) {
 }
 
 export function home() {
-  const { players, builds } = data.statistics();
-  const recent = [...data.players()].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')).slice(0, 5);
+  const players = null;
+  const builds = null;
   return `<section class="hero" aria-labelledby="hero-title">
       <div class="orbit" aria-hidden="true"><div class="orbit-ring"></div><img src="assets/leyra.svg" width="104" height="104" alt=""></div>
       <div class="hero-content">
@@ -57,12 +57,12 @@ export function home() {
       </div>
     </section>
     <dl class="overview" aria-label="Index overview">
-      ${[['users', 'Indexed players', players], ['builds', 'Indexed character builds', builds], ['globe', 'Region', 'Europe']].map(([glyph, label, value]) => `<div class="metric"><span class="metric-icon">${icon(glyph)}</span><div><dt>${label}</dt><dd>${escapeText(value)}</dd></div></div>`).join('')}
+      ${[['users', 'Indexed players', players], ['builds', 'Indexed character builds', builds], ['globe', 'Region', 'Europe']].map(([glyph, label, value]) => `<div class="metric"><span class="metric-icon">${icon(glyph)}</span><div><dt>${label}</dt><dd data-metric="${glyph}">${escapeText(value)}</dd></div></div>`).join('')}
     </dl>
     <div class="home-grid">
       <section class="panel">
         ${panelHeading('clock', 'Recently updated profiles', '#players', 'View players')}
-        ${recent.length ? playerTable('recent-rows', recent) : empty('users', 'No profile updates yet', 'Recently updated profiles will appear once indexing begins.')}
+        <div id="recent-content" aria-live="polite">${status('Loading active snapshots…')}</div>
       </section>
       <section class="panel">
         ${panelHeading('notes', 'Latest project updates', '#changelog', 'Changelog')}
@@ -71,26 +71,55 @@ export function home() {
     </div>`;
 }
 
+export function status(message) {
+  return `<p class="feedback" role="status">${escapeText(message)}</p>`;
+}
+
+export function errorPage(message) {
+  return `${heading('Data unavailable', escapeText(message))}<a class="button" href="#players">Find a player or import a showcase</a>`;
+}
+
+export function updateHome({ players, builds, recent }) {
+  document.querySelector('[data-metric="users"]').textContent = players;
+  document.querySelector('[data-metric="builds"]').textContent = builds;
+  document.querySelector('#recent-content').innerHTML = recent.length
+    ? playerTable('recent-rows', recent)
+    : empty('users', 'No active profiles', 'Recently imported showcases appear here while their Enka snapshots are active.');
+}
+
+function importForm(refresh = false) {
+  return `<form class="filters uid-form" id="import-form">
+    <label class="input-wrap">${icon('search')}<span class="sr-only">Europe UID</span>
+      <input name="uid" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Europe UID" required>
+    </label>
+    <button class="button primary">${refresh ? 'Refresh with UID' : 'Import showcase'}</button>
+    <p class="form-status" role="status">Imports temporarily share public showcase data until Enka’s cache expires.</p>
+  </form>`;
+}
+
 export function players() {
-  return `${heading('Players', 'Browse public Genshin Impact profiles from Europe.')}
-    <section class="panel">
+  return `${heading('Players', 'Find a European player or import a public showcase by UID.')}
+    <section class="panel">${importForm()}</section>
+    <section class="panel directory">
       <form class="filters" id="player-filters">
-        ${search('Search players', 'Search player name or UID')}
+        ${search('Search players', 'Player name or last four UID digits')}
         ${select('sort', 'Sort by', { updated: 'Last update', name: 'Player name', rank: 'Adventure Rank', builds: 'Available builds' })}
+        <button class="button">Search</button>
       </form>
-      ${playerTable('player-rows')}
-      <div id="player-status" aria-live="polite"></div>
+      <div id="player-results" aria-live="polite"></div>
     </section>`;
 }
 
-export function updatePlayers(query, sort) {
-  const players = data.players();
-  const matches = searchPlayers(players, query, sort);
-  document.querySelector('#player-rows').innerHTML = playerRows(matches);
-  document.querySelector('#player-status').innerHTML = matches.length
-    ? `<span class="sr-only">${matches.length} matching profiles</span>`
-    : players.length ? empty('search', 'No matching players', 'Try another player name or UID.')
-      : empty('users', 'No players indexed yet', 'Profile search will return results when European indexing is available.');
+function pagination(total, offset) {
+  if (total <= 20 && offset === 0) return '';
+  return `<div class="pager"><button class="button" data-offset="${Math.max(0, offset - 20)}" ${offset === 0 ? 'disabled' : ''}>Previous</button>
+    <span>Page ${Math.floor(offset / 20) + 1} of ${Math.max(1, Math.ceil(total / 20))}</span>
+    <button class="button" data-offset="${offset + 20}" ${offset + 20 >= total ? 'disabled' : ''}>Next</button></div>`;
+}
+
+export function playerResults({ rows, total }, offset) {
+  return (rows.length ? playerTable('player-rows', rows) :
+    empty('users', 'No matching profiles', 'Try another player name or import a public showcase.')) + pagination(total, offset);
 }
 
 function characterCards(characters, section) {
@@ -113,8 +142,7 @@ export function characters() {
     </section>`;
 }
 
-export function updateCharacters({ search, element, weaponType, rarity }) {
-  const catalogue = data.characters();
+export function updateCharacters({ search, element, weaponType, rarity }, catalogue) {
   const matches = catalogue.filter(character =>
     character.name.toLowerCase().includes(search.trim().toLowerCase())
     && (!element || character.element === element)
@@ -135,26 +163,30 @@ export function profile(player) {
   const title = player ? escapeText(player.name) : 'Player profile unavailable';
   return `<a class="back" href="#players">All players</a>${heading(title, player ? 'European player profile' : 'This profile is unavailable in the public directory.')}
     <section class="panel details">
+      ${player?.namecard ? image(player.namecard, 'namecard') : ''}
       <div class="detail-intro">${image(player?.avatar, 'avatar')}
-        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Adventure Rank', player?.rank], ['Last update', date(player?.updatedAt)]])}
+        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Adventure Rank', player?.rank], ['Last update', timestamp(player?.updatedAt)], ['Snapshot expires', timestamp(player?.expiresAt)]])}
       </div>
       <h2>Character showcase</h2>
       ${player?.showcase?.length ? `<div class="character-grid">${characterCards(player.showcase, 'builds')}</div>`
         : empty('builds', 'No public builds available', 'Public character builds appear here once they’re indexed.')}
-    </section>`;
+    </section>
+    ${player ? `<section class="panel directory">${importForm(true)}
+      <div class="details"><button id="request-removal" class="button">Request removal</button><p id="removal-status" role="status"></p></div>
+    </section>` : ''}`;
 }
 
 export function characterDetail(character) {
-  if (!character) return build(null);
+  if (!character) return errorPage('This character is missing from the current Enka catalogue.');
   return `<a class="back" href="#characters">All characters</a>
     ${heading(escapeText(character.name), 'Character overview')}
     <div class="detail-grid">
       <section class="panel details">${image(character.artwork, 'character-art')}
         ${facts([['Element', character.element], ['Weapon type', character.weaponType], ['Rarity', character.rarity]])}
       </section>
-      <section class="panel details"><h2>Public builds</h2>
-        ${character.builds?.length ? `<div class="character-grid">${characterCards(character.builds, 'builds')}</div>`
-          : empty('builds', 'No public builds available', 'Indexed builds for this character will appear here.')}
+      <section class="panel details"><h2>Artifact CV leaderboard</h2>
+        <p>See how active public builds for this character rank by total artifact Crit Value.</p>
+        <a class="button" href="${url('leaderboards', character.id)}">View leaderboard</a>
       </section>
     </div>`;
 }
@@ -162,27 +194,59 @@ export function characterDetail(character) {
 const artifactSlots = ['Flower', 'Plume', 'Sands', 'Goblet', 'Circlet'];
 
 export function build(build) {
+  if (!build) return errorPage('This character build is unavailable.');
   const total = buildCV(build);
-  return `<a class="back" href="#characters">All characters</a>
-    ${heading(build ? escapeText(build.name) : 'Character build unavailable', build ? 'Character build showcase' : 'Build details will appear when this build is publicly indexed.')}
+  const player = `${escapeText(build.playerName)} · ${publicUid(build.uidLastFour)}`;
+  const score = total === null ? '—' : total.toFixed(1);
+  return `<a class="back" href="${url('players', build.playerId)}">Player profile</a>
+    ${heading(escapeText(build.name), player)}
+    <div class="actions">
+      <button id="open-card" class="button primary">Showcase card</button>
+      <button id="share-build" class="button">Copy build link</button>
+      <a class="button" href="${url('leaderboards', build.characterId)}">Leaderboard</a>
+      <span id="build-status" role="status"></span>
+    </div>
     <div class="detail-grid">
-      <section class="panel details">${image(build?.artwork, 'character-art')}
-        ${facts([['Level', build?.level], ['Constellations', build?.constellations], ['Weapon', typeof build?.weapon === 'object' ? build.weapon.name : build?.weapon], ['Refinement', build?.weapon?.refinement], ['Weapon level', build?.weapon?.level]])}
-        ${build?.weapon?.icon ? image(build.weapon.icon, 'avatar') : ''}<h2>Talents</h2>${facts(build?.talents ?? [['Normal attack'], ['Elemental skill'], ['Elemental burst']])}
+      <section class="panel details">
+        ${image(build.portrait ?? build.artwork, 'build-portrait')}
+        ${facts([['Element', build.element], ['Level', build.level], ['Constellations', build.constellations],
+          ['Weapon', build.weapon?.name], ['Refinement', build.weapon?.refinement], ['Weapon level', build.weapon?.level]])}
+        ${image(build.weapon?.icon, 'avatar')}
+        <h2>Talents</h2>
+        <ul class="icon-list">${(build.talents ?? []).map(([label, level, art]) => `<li>${image(art, 'avatar')}${escapeText(label)} <strong>Lv. ${escapeText(level)}</strong></li>`).join('')}</ul>
+        <h2>Constellations</h2><ul class="icon-list constellations">${Array.from({ length: 6 }, (_, index) =>
+          `<li>${image(build.constellationIcons?.[index], 'avatar')}<span>C${index + 1} · ${index < build.constellations ? 'Unlocked' : 'Locked'}</span></li>`).join('')}</ul>
       </section>
       <section class="panel details">
-        <h2>Character statistics</h2>${facts(build?.stats ?? [['Max HP'], ['ATK'], ['DEF'], ['Elemental Mastery'], ['Energy Recharge'], ['CRIT Rate'], ['CRIT DMG']])}
-        <h2>Artifact set bonuses</h2>${build?.setBonuses?.length ? `<ul>${build.setBonuses.map(bonus => `<li>${escapeText(bonus)}</li>`).join('')}</ul>` : '<p>No set bonuses available.</p>'}
+        <h2>Build overview</h2>${facts([['Last update', timestamp(build.updatedAt)], ['Total artifact CV', score],
+          ['Rank', build.rank], ['Top', build.topPercent == null ? null : `${build.topPercent}%`]])}
+        <h2>Character statistics</h2>${facts(build.stats ?? [])}
+        <h2>Artifact set bonuses</h2>${build.setBonuses?.length ? `<ul>${build.setBonuses.map(bonus => `<li>${escapeText(bonus)}</li>`).join('')}</ul>` : '<p>No active set bonuses available.</p>'}
       </section>
     </div>
-    <section class="artifact-section"><h2>Artifacts · ${total === null ? '—' : total.toFixed(1)} Total CV</h2><p>CRIT Rate × 2 + CRIT DMG from artifact substats only.</p><div class="artifact-grid">${artifactSlots.map(slot => {
-      const artifact = build?.artifacts?.[slot];
-      return `<article class="panel details"><h3>${slot}</h3>
-        ${artifact ? `${image(artifact.icon, 'avatar')}<strong>${escapeText(artifact.name)}</strong>` : ''}
-        ${facts([['Level', artifact?.level], ['Main stat', artifact?.mainStat], ['Crit Value', artifactCV(artifact)], ['Rating', artifactRating(artifactCV(artifact))]])}
-        <h4>Substats</h4>${artifact?.substats?.length ? facts(artifact.substats) : '<p>—</p>'}
-      </article>`;
-    }).join('')}</div></section>`;
+    <section class="artifact-section"><h2>Artifacts · ${score} Total CV</h2>
+      <p>CV ratings only measure CRIT Rate × 2 + CRIT DMG from artifact substats.</p>
+      <div class="artifact-grid">${artifactSlots.map(slot => {
+        const artifact = build.artifacts?.[slot];
+        const cv = artifactCV(artifact);
+        return `<article class="panel details"><h3>${slot}</h3>
+          ${artifact ? `${image(artifact.icon, 'avatar')}<strong>${escapeText(artifact.name)}</strong>` : ''}
+          ${facts([['Rarity', artifact?.rarity], ['Level', artifact?.level], ['Main stat', artifact?.mainStat], ['Crit Value', cv?.toFixed(1)], ['CV rating', artifactRating(cv)]])}
+          <h4>Substats</h4>${artifact?.substats?.length ? facts(artifact.substats) : '<p>—</p>'}
+        </article>`;
+      }).join('')}</div>
+    </section>
+    <dialog id="showcase-card" aria-labelledby="card-title" class="showcase-dialog">
+      <form method="dialog" class="dialog-close"><button class="button" aria-label="Close showcase card">×</button></form>
+      <div class="compact-card">
+        <p class="eyebrow"><img src="assets/leyra.svg" width="32" height="32" alt=""> Leyra</p>
+        ${image(build.portrait ?? build.artwork, 'card-portrait')}
+        <h2 id="card-title">${escapeText(build.name)}</h2><p>${player}</p>
+        ${facts([['Level', build.level], ['Element', build.element], ['Weapon', build.weapon?.name], ['Artifact CV', score]])}
+      </div>
+      <button class="button primary" id="export-card">Download PNG</button>
+      <p>PNG export includes Leyra branding and build stats.</p><p role="status"></p>
+    </dialog>`;
 }
 
 export function changelog() {
@@ -191,7 +255,10 @@ export function changelog() {
       <div class="release-meta"><span class="version">v${release.version}</span><time datetime="${release.date}">${date(release.date)}</time></div>
       <h2>${release.title}</h2><p>${release.summary}</p>
       ${Object.entries(release.changes).map(([category, items]) => `<h3>${category}</h3><ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>`).join('')}
-    </article>`;
+    </article>
+    <article class="panel details prose directory"><div class="release-meta">
+      <span class="version">v${previousRelease.version}</span><time datetime="${previousRelease.date}">${date(previousRelease.date)}</time></div>
+      <h2>${previousRelease.title}</h2><p>${previousRelease.summary}</p></article>`;
 }
 
 export function about() {
@@ -200,23 +267,33 @@ export function about() {
       <h2>A closer look at your builds</h2>
       <p>Leyra is an independent, unofficial, non-commercial Genshin Impact fan project for browsing European player profiles, character showcases, and the stats and artifacts behind each build.</p>
       <h2>Public profiles and privacy</h2>
-      <p>Leyra plans to index publicly shared European builds and make them accessible without an account. Public profiles will show player names and only the last four digits of their UIDs. Profile links will use separate public IDs.</p>
+      <p>Leyra shows short-lived snapshots of manually imported European showcases. Snapshots expire with Enka’s cache. Player names and the last four UID digits are public, and share links use opaque identifiers. Use the removal request on a profile to ask Leyra to suppress future imports.</p>
       <h2>Credits</h2>
-      <p>Genshin Impact and its game content belong to <a href="https://www.hoyoverse.com/">HoYoverse</a>. <a href="https://enka.network/">Enka Network</a> is the planned provider for public showcase data.</p>
+      <p>Genshin Impact and its game content belong to <a href="https://www.hoyoverse.com/">HoYoverse</a>. <a href="https://enka.network/">Enka Network</a> provides public showcase data and game metadata.</p>
       <p>Leyra has no affiliation with HoYoverse.</p>
     </section>`;
 }
 
-export function leaderboards() {
-  const builds = data.players().flatMap(player => (player.showcase ?? []).map(entry => data.build(entry.id)).filter(Boolean).map(build => ({...build, playerName: player.name})));
-  const groups = new Map();
-  for (const build of builds) {
-    const key = build.characterId ?? build.name;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(build);
-  }
-  return heading('Leaderboards', 'Character rankings by total artifact Crit Value. Only complete five-artifact builds qualify.') + ([...groups].map(([key, entries]) => {
-    const rows = rankBuilds(entries);
-    return '<section class="panel details"><h2>'+escapeText(entries[0].name)+'</h2><div class="table-wrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Artifact CV</th></tr></thead><tbody>'+rows.map(({build,cv,rank})=>'<tr><td>'+rank+'</td><td><a href="'+url('builds',build.id)+'">'+escapeText(build.playerName)+'</a></td><td>'+cv.toFixed(1)+'</td></tr>').join('')+'</tbody></table></div></section>';
-  }).join('') || '<section class="panel">'+empty('builds','No ranked builds yet','Rankings will appear once public builds are imported.')+'</section>');
+export function leaderboards(characters) {
+  return `${heading('Leaderboards', 'Choose a character to see active public builds ranked by total artifact Crit Value.')}
+    <section class="panel"><div class="character-grid">${characterCards(characters, 'leaderboards')}</div></section>`;
+}
+
+export function leaderboard(character) {
+  return `<a class="back" href="#leaderboards">All leaderboards</a>
+    ${heading(`${escapeText(character.name)} leaderboard`, 'Ranking uses the combined Crit Value of five equipped artifacts. Tied scores share the same rank.')}
+    <section class="panel">
+      <form class="filters" id="leaderboard-filters">${search('Search ranked players', 'Player name or last four UID digits')}<button class="button">Search</button></form>
+      <div id="leaderboard-results" aria-live="polite"></div>
+    </section>`;
+}
+
+export function rankedResults({ rows, total, eligible }, offset, character) {
+  const count = `<p class="feedback">${eligible} eligible ranked ${eligible === 1 ? 'build' : 'builds'}</p>`;
+  if (!rows.length) return count + empty('builds', 'No matching builds', 'Only complete, active public builds appear here.') + pagination(total, offset);
+  return `${count}<div class="table-wrap" role="region" aria-label="Leaderboard results" tabindex="0">
+    <table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">UID</th><th scope="col">Total CV</th><th scope="col">Top</th></tr></thead>
+    <tbody>${rows.map(row => `<tr><td>${row.rank}</td><td><a class="identity" href="${url('builds', row.id)}">${image(character.artwork, 'avatar')}${escapeText(row.playerName)}</a></td>
+      <td class="mono">${publicUid(row.uidLastFour)}</td><td>${row.totalCv.toFixed(1)}</td><td>${row.topPercent}%</td></tr>`).join('')}</tbody></table>
+  </div>${pagination(total, offset)}`;
 }

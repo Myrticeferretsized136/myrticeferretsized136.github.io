@@ -155,3 +155,26 @@ dialog p { margin-block: 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.feedback { padding: .8rem 1rem; }
+.directory { margin-top: 1rem; }
+.form-status { flex-basis: 100%; font-size: .875rem; }
+.uid-form .input-wrap { flex: 0 1 19rem; }
+.pager, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.pager { padding: .75rem 1rem; justify-content: space-between; }
+.actions { margin-block: 0 1rem; }
+.actions [role="status"] { font-size: .875rem; color: var(--muted); }
+.namecard { width: 100%; height: clamp(72px, 13vw, 128px); margin-bottom: .75rem; border-radius: 8px; object-fit: cover; }
+.build-portrait { display: block; width: 100%; height: clamp(145px, 27vw, 260px); object-fit: contain; background: var(--raised); border-radius: 8px; }
+.build-portrait.image-placeholder { display: grid; }
+.icon-list { display: grid; list-style: none; padding: 0; gap: .4rem; }
+.icon-list li { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
+.icon-list strong { margin-left: auto; }
+.constellations { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); font-size: .875rem; }
+.showcase-dialog { width: min(520px, calc(100% - 32px)); }
+.compact-card { padding: .85rem; margin-block: 1.8rem .75rem; border: 1px solid var(--line); background: var(--raised); border-radius: 10px; }
+.compact-card h2 { font-size: 1.65rem; }
+.card-portrait { float: right; width: 5rem; height: 5rem; object-fit: contain; margin-left: .5rem; }
+.compact-card .facts { clear: both; margin-bottom: 0; }
+.character-card .character-art { object-fit: contain; background: var(--raised); padding: .5rem; }
+.character-card .character-art.image-placeholder { padding: 0; }
