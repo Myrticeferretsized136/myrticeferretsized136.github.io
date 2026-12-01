@@ -213,3 +213,28 @@
 .card-artifact-cv { font-size:1.15cqw; }
 .card-footer-brand { font-size:1.2cqw; }
 }
+
+/* V5 — readable showcase, larger artwork and typography. */
+.build-card-frame { width:100%; }
+@container (min-width:821px) {
+.personal-card { grid-template:minmax(39cqw,auto) auto 3.5cqw / 46% 54%; font-size:1.45cqw; }
+.personal-card h2 { font-size:3.8cqw; }
+.personal-card .card-element { font-size:1.25cqw; }
+.card-loadout { padding:1.6cqw 2.2cqw 1cqw 1.4cqw; gap:.9cqw; }
+.card-weapon-icon { width:8cqw; height:8cqw; }
+.card-weapon strong { font-size:2cqw; }
+.card-stats { display:grid; grid-template-columns:1fr; }
+.card-stats > div { font-size:1.55cqw; min-height:2.55cqw; }
+.card-sets { font-size:1.35cqw; }
+.card-skill { width:3.25cqw; height:3.25cqw; }
+.card-artifact { min-height:23cqw; padding:.85cqw; }
+.card-artifact-icon { position:static; width:8cqw; height:8cqw; align-self:center; }
+.card-artifact-top,.card-artifact-main { padding-left:0; justify-content:center; text-align:center; }
+.card-artifact-top strong { font-size:1.2cqw; }
+.card-artifact-main { min-height:3.8cqw; font-size:1.5cqw; flex-direction:column; align-items:center; }
+.card-artifact-meta { font-size:1.1cqw; }
+.card-substats :is(dt,dd) { font-size:1.22cqw; line-height:1.35; }
+.card-artifact-cv { font-size:1.15cqw; }
+.card-equipment-heading strong { font-size:2cqw; }
+.card-footer-brand { font-size:1.3cqw; }
+}
