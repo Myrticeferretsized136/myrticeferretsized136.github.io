@@ -1,8 +1,9 @@
+import { leaderboardsEnabled } from './features.mjs';
 import { friendshipLevel } from './friendship.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
 import { artifactCV, artifactRating, buildCV } from './cv.mjs';
-import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.2';
+import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.5';
 import { isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 
@@ -65,7 +66,7 @@ export function home() {
     <div class="home-grid">
       <section class="panel">
         ${panelHeading('clock', 'Recently updated profiles', '#players', 'View players')}
-        <div id="recent-content" aria-live="polite">${status('Loading active snapshots…')}</div>
+        <div id="recent-content" aria-live="polite">${status('Loading saved showcases…')}</div>
       </section>
       <section class="panel">
         ${panelHeading('notes', 'Latest project updates', '#changelog', 'Changelog')}
@@ -87,16 +88,16 @@ export function updateHome({ players, builds, recent }) {
   document.querySelector('[data-metric="builds"]').textContent = builds;
   document.querySelector('#recent-content').innerHTML = recent.length
     ? playerTable('recent-rows', recent)
-    : empty('users', 'No active profiles', 'Recently imported showcases appear here while their Enka snapshots are active.');
+    : empty('users', 'No saved profiles', 'Recently imported showcases appear here.');
 }
 
-function importForm(refresh = false) {
+function importForm() {
   return `<form class="filters uid-form" id="import-form">
     <label class="input-wrap">${icon('search')}<span class="sr-only">Genshin UID</span>
       <input name="uid" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Genshin UID" required>
     </label>
-    <button class="button primary">${refresh ? 'Refresh with UID' : 'Import showcase'}</button>
-    <p class="form-status" role="status">Imports temporarily share public showcase data until Enka’s cache expires.</p>
+    <button class="button primary">Import showcase</button>
+    <p class="form-status" role="status">Imports save a public showcase on Leyra. Only the last four UID digits are visible.</p>
   </form>`;
 }
 
@@ -197,14 +198,21 @@ export function profile(player) {
     <section class="panel details">
       ${player?.namecard ? image(player.namecard, 'namecard') : ''}
       <div class="detail-intro">${image(player?.avatar, 'avatar')}
-        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Characters at Friendship Lv. 10', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt ?? player?.expiresAt)]])}
+        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Characters at Friendship Lv. 10', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt)]])}
       </div>
+      ${player ? `<form class="filters uid-form" id="profile-refresh">
+        <label class="input-wrap" data-legacy-uid hidden>${icon('search')}<span class="sr-only">Genshin UID</span>
+          <input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" placeholder="Genshin UID">
+        </label>
+        <button type="submit" class="button primary" id="refresh-profile">Refresh Profile</button>
+        <p class="form-status" role="status"></p>
+      </form>` : ''}
       ${player ? endgame(player.stats) : ''}
       <h2>Character showcase</h2>
       ${player?.showcase?.length ? `<div class="character-grid">${characterCards(player.showcase, 'builds')}</div>`
         : empty('builds', 'No public builds available', 'Public character builds appear here once they’re indexed.')}
     </section>
-    ${player ? `<section class="panel directory">${importForm(true)}
+    ${player ? `<section class="panel directory">
       <div class="details"><button id="request-removal" class="button">Request removal</button><p id="removal-status" role="status"></p></div>
     </section>` : ''}`;
 }
@@ -217,10 +225,10 @@ export function characterDetail(character) {
       <section class="panel details">${image(character.artwork, 'character-art')}
         ${facts([['Element', character.element], ['Weapon type', character.weaponType], ['Rarity', character.rarity]])}
       </section>
-      <section class="panel details"><h2>Artifact CV leaderboard</h2>
+      ${leaderboardsEnabled ? `<section class="panel details"><h2>Artifact CV leaderboard</h2>
         <p>See how active public builds for this character rank by total artifact Crit Value.</p>
         <a class="button" href="${url('leaderboards', character.id)}">View leaderboard</a>
-      </section>
+      </section>` : ''}
     </div>`;
 }
 
@@ -237,7 +245,7 @@ export function build(build) {
     <div class="actions">
       <button id="open-card" class="button primary">Showcase card</button>
       <button id="share-build" class="button">Copy build link</button>
-      <a class="button" href="${url('leaderboards', build.characterId)}">Leaderboard</a>
+      ${leaderboardsEnabled ? `<a class="button" href="${url('leaderboards', build.characterId)}">Leaderboard</a>` : ''}
       <span id="build-status" role="status"></span>
     </div>
     <div class="detail-grid">
@@ -260,7 +268,7 @@ export function build(build) {
       </section>
       <section class="panel details">
         <h2>Build overview</h2>${facts([['Last update', timestamp(build.updatedAt)], ['Total artifact CV', score],
-          ['Rank', build.rank], ['Top', build.topPercent == null ? null : `${build.topPercent}%`]])}
+          ...(leaderboardsEnabled ? [['Rank', build.rank], ['Top', build.topPercent == null ? null : `${build.topPercent}%`]] : [])])}
         <h2>Character statistics</h2>${facts(build.stats ?? [])}
         <h2>Artifact set bonuses</h2>${build.setBonuses?.length ? `<ul>${build.setBonuses.map(bonus => `<li>${escapeText(bonus)}</li>`).join('')}</ul>` : '<p>No active set bonuses available.</p>'}
       </section>
@@ -313,7 +321,7 @@ export function about() {
       <h2>A closer look at your builds</h2>
       <p>Leyra is an independent, unofficial, non-commercial Genshin Impact fan project for browsing player profiles worldwide, character showcases, and the stats and artifacts behind each build.</p>
       <h2>Public profiles and privacy</h2>
-      <p>Leyra shows short-lived snapshots of manually imported public showcases. Snapshots expire with Enka’s cache. Player names and the last four UID digits are public, and share links use opaque identifiers. Use the removal request on a profile to ask Leyra to suppress future imports.</p>
+      <p>Leyra keeps the last successful snapshot of a manually imported public showcase. Anyone can request a manual refresh when Enka’s cooldown ends. Full UIDs are encrypted and used on the server for refresh. Player names and the last four UID digits are public, and share links use opaque identifiers. Use the removal request on a profile to ask Leyra to suppress future imports.</p>
       <h2>Credits</h2>
       <p>Genshin Impact and its game content belong to <a href="https://www.hoyoverse.com/">HoYoverse</a>. <a href="https://enka.network/">Enka Network</a> provides public showcase data, game metadata, and Tooltips v2. Tooltip descriptions and game data come from <a href="https://gi.yatta.moe/">Project Amber</a>.</p>
       <p>Leyra has no affiliation with HoYoverse.</p>

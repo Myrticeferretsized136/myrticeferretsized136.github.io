@@ -233,3 +233,7 @@ dialog p { margin-block: 10px; }
   .discord { padding-inline: 8px; }
   .discord .account-art { display: none; }
 }
+
+#profile-refresh { padding-inline: 0; align-items: center; }
+#profile-refresh button { min-width: 10rem; }
+#profile-refresh .form-status:empty { display: none; }

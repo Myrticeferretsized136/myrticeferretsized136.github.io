@@ -1,3 +1,4 @@
+import { leaderboardsEnabled } from '../../../js/features.mjs';
 import { gameMetadata } from '../../../js/game.mjs';
 import { regions, uidRegion } from '../../../js/regions.mjs';
 import { enkaError, normalizeShowcase } from './enka.mjs';
@@ -7,6 +8,30 @@ const project = Deno.env.get('SUPABASE_URL');
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const idSecret = Deno.env.get('LEYRA_ID_SECRET') || serviceKey;
 const key = crypto.subtle.importKey('raw', new TextEncoder().encode(idSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+const encoder = new TextEncoder();
+const uidSecret = Deno.env.get('LEYRA_UID_SECRET') || idSecret;
+const uidKey = crypto.subtle.importKey('raw', encoder.encode(uidSecret), 'HKDF', false, ['deriveKey'])
+  .then(material => crypto.subtle.deriveKey({
+    name: 'HKDF', hash: 'SHA-256', salt: encoder.encode('leyra-profile-uids'),
+    info: encoder.encode('aes-gcm-v1'),
+  }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+
+async function encryptUid(id, uid) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const result = new Uint8Array(await crypto.subtle.encrypt({
+    name: 'AES-GCM', iv, additionalData: encoder.encode(id),
+  }, await uidKey, encoder.encode(uid)));
+  return btoa(String.fromCharCode(...iv, ...result));
+}
+
+async function decryptUid(id, stored) {
+  const bytes = Uint8Array.from(atob(stored), char => char.charCodeAt(0));
+  const result = await crypto.subtle.decrypt({
+    name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: encoder.encode(id),
+  }, await uidKey, bytes.slice(12));
+  return new TextDecoder().decode(result);
+}
+
 const headers = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -76,35 +101,58 @@ async function requestBody(request) {
 }
 
 async function importShowcase(body, client) {
-  if (!uidRegion(body.uid)) return failure('invalid_uid', 400);
-  const id = await opaque('p', body.uid);
-  if (body.id !== undefined && body.id !== id) return failure('uid_mismatch', 400);
+  const refreshing = body.action === 'refresh' || body.id !== undefined;
+  let uid = body.uid;
+  let id;
+  if (refreshing) {
+    id = body.id;
+    if (typeof id !== 'string' || !patterns.profile.test(id)) return failure('invalid_request', 400);
+  } else {
+    if (!uidRegion(uid)) return failure('invalid_uid', 400);
+    id = await opaque('p', uid);
+  }
   if (!(await limit(`import:${client}`, 5, 60))) return failure('rate_limited', 429);
   const blocked = await database(`leyra_opt_outs?profile_id=eq.${id}&select=profile_id`);
   if (blocked.length) return failure('opted_out', 404);
   const cached = await read('profile', id);
-  if (cached) return send({ id, cached: true, expiresAt: cached.expiresAt });
+  if (refreshing && !cached) return failure('not_found', 404);
+
+  if (cached?.requiresUid) {
+    if (!uid) return failure('uid_required', 409, { requiresUid: true, retryAt: cached.nextRefreshAt });
+    if (!uidRegion(uid) || await opaque('p', uid) !== id) return failure('uid_mismatch', 400);
+    if (!await rpc('attach_uid', { p_id: id, p_ciphertext: await encryptUid(id, uid) })) return failure('not_found', 404);
+  } else if (refreshing) {
+    const stored = await rpc('private_uid', { p_id: id });
+    if (!stored) return failure('not_found', 404);
+    uid = await decryptUid(id, stored);
+    if (!uidRegion(uid) || await opaque('p', uid) !== id) return failure('service_unavailable', 503);
+  }
+  if (!refreshing && cached) return send({ id, cached: true, nextRefreshAt: cached.nextRefreshAt });
+  const reply = (error, status, details) => failure(error, status, { requiresUid: false, ...details });
+  if (Date.parse(cached?.nextRefreshAt) > Date.now()) {
+    return reply('refresh_wait', 429, { retryAt: cached.nextRefreshAt });
+  }
   const globalPause = await database('leyra_limits?key=eq.upstream-pause&expires_at=gt.now&select=key');
-  if (globalPause.length || !(await limit('import-global', 20, 60))) return failure('upstream_busy', 429);
+  if (globalPause.length || !(await limit('import-global', 20, 60))) return reply('upstream_busy', 429);
   const cooldown = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
-  if (cooldown.length) return failure('refresh_wait', 429, { retryAt: cooldown[0].expires_at });
+  if (cooldown.length) return reply('refresh_wait', 429, { retryAt: cooldown[0].expires_at });
 
   // Load metadata before Enka starts the showcase TTL clock.
   const metadata = await gameMetadata(true).catch(() => null);
-  if (!metadata) return failure('build_data_unavailable', 503);
+  if (!metadata) return reply('build_data_unavailable', 503);
   if (!(await limit(`uid:${id}`, 1, 60))) {
     const active = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
-    return failure('refresh_wait', 429, { retryAt: active[0]?.expires_at });
+    return reply('refresh_wait', 429, { retryAt: active[0]?.expires_at });
   }
 
   let upstream;
   try {
-    upstream = await fetch(`https://enka.network/api/uid/${body.uid}/`, {
+    upstream = await fetch(`https://enka.network/api/uid/${uid}/`, {
       headers: { Accept: 'application/json', 'User-Agent': 'Leyra/0.2 (https://leyraindex.github.io/)' },
       signal: AbortSignal.timeout(10000), redirect: 'error',
     });
   } catch {
-    return failure('upstream_unavailable', 502);
+    return reply('upstream_unavailable', 502);
   }
   if (!upstream.ok) {
     const detail = await upstream.json().catch(() => null);
@@ -117,31 +165,31 @@ async function importShowcase(body, client) {
       });
     }
     const error = enkaError(upstream.status, detail?.code);
-    return failure(error, upstream.status === 400 || upstream.status === 404 || upstream.status === 429 ? upstream.status : 502);
+    return reply(error, upstream.status === 400 || upstream.status === 404 || upstream.status === 429 ? upstream.status : 502);
   }
   const raw = await upstream.json().catch(() => null);
-  if (!raw || !Number.isSafeInteger(raw.ttl) || raw.ttl <= 0 || raw.ttl > 86400) {
-    return failure('upstream_unavailable', 502);
+  if (!raw || !Number.isSafeInteger(raw.ttl) || raw.ttl < 0 || raw.ttl > 86400) {
+    return reply('upstream_unavailable', 502);
   }
-  const expiresAt = Date.now() + raw.ttl * 1000;
   const retryAt = new Date(Date.now() + Math.max(60, raw.ttl) * 1000).toISOString();
   // Extend the cooldown even when the response contains no public showcase.
   await database('leyra_limits', {
     method: 'POST', prefer: 'resolution=merge-duplicates',
     body: { key: `uid:${id}`, used: 1, expires_at: retryAt },
   });
-  if (raw.profileUnavailable) return failure('profile_unavailable', 404);
-  if (!Array.isArray(raw.avatarInfoList) || !raw.avatarInfoList.length) return failure('showcase_unavailable', 404);
-  const profile = normalizeShowcase(raw, body.uid, metadata);
-  if (!profile?.builds.length) return failure('build_data_unavailable', 503);
+  if (raw.profileUnavailable) return reply('profile_unavailable', 404, { retryAt });
+  if (!Array.isArray(raw.avatarInfoList) || !raw.avatarInfoList.length) return reply('showcase_unavailable', 404, { retryAt });
+  const profile = normalizeShowcase(raw, uid, metadata);
+  if (!profile?.builds.length) return reply('build_data_unavailable', 503, { retryAt });
   const { builds, ...player } = profile;
   const portable = await Promise.all(builds.map(async build => ({
     ...build, id: await opaque('b', `${id}:${build.characterId}`),
   })));
-  const remaining = Math.floor((expiresAt - Date.now()) / 1000);
-  if (remaining <= 0) return failure('snapshot_window_closed', 503, { retryAt });
-  const saved = await rpc('save', { p_id: id, p_player: player, p_builds: portable, p_ttl: remaining });
-  return saved ? send({ id, cached: false }) : failure('opted_out', 404);
+  const saved = await rpc('save_with_uid', {
+    p_id: id, p_player: player, p_builds: portable, p_ttl: Math.max(60, raw.ttl),
+    p_ciphertext: await encryptUid(id, uid),
+  });
+  return saved ? send({ id, cached: false, nextRefreshAt: retryAt }) : failure('opted_out', 404);
 }
 
 async function handle(request) {
@@ -152,13 +200,14 @@ async function handle(request) {
   const body = await requestBody(request);
   if (!body) return failure('invalid_request', 400);
   const action = body.action;
-  if (!reads.has(action) && action !== 'import' && action !== 'remove') return failure('invalid_request', 400);
+  if (action === 'leaderboard' && !leaderboardsEnabled) return failure('not_found', 404);
+  if (!reads.has(action) && action !== 'import' && action !== 'refresh' && action !== 'remove') return failure('invalid_request', 400);
 
   // The aggregate import limit also protects Enka if the client address is unavailable or shared.
   const address = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown';
   const client = await opaque('ip', address.slice(0, 80));
   if (!(await limit(`read:${client}`, 90, 60))) return failure('rate_limited', 429);
-  if (action === 'import') return importShowcase(body, client);
+  if (action === 'import' || action === 'refresh') return importShowcase(body, client);
   const id = typeof body.id === 'string' ? body.id : '';
   const pattern = patterns[action === 'remove' ? 'profile' : action];
   if (pattern && !pattern.test(id)) return failure('invalid_request', 400);
@@ -176,7 +225,12 @@ async function handle(request) {
     : (['updated', 'name', 'rank', 'builds'].includes(body.sort) ? body.sort : 'updated');
   const offset = Number.isSafeInteger(body.offset) ? Math.min(100000, Math.max(0, body.offset)) : 0;
   const result = await read(action, id, query, sort, offset);
-  return result === null ? failure('not_found', 404) : send(result);
+  if (result === null) return failure('not_found', 404);
+  if (action === 'build' && !leaderboardsEnabled) {
+    const { rank, topPercent, ...build } = result;
+    return send(build);
+  }
+  return send(result);
 }
 
 Deno.serve(async request => {

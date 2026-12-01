@@ -1,4 +1,4 @@
-import { connectAccountMenu } from './account-menu.mjs';
+import { connectAccountMenu } from './account-menu.mjs?v=20261201.5';
 import { icon } from './icons.mjs';
 
 const project = 'https://rtofktdkjdblvwozdwil.supabase.co';

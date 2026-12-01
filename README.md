@@ -15,12 +15,14 @@ The production project is `rtofktdkjdblvwozdwil`. From the project root, use `su
 
 ## Showcase lifecycle
 
-1. A visitor explicitly submits a supported nine- or ten-digit Genshin UID. The UID is used only in the request body and in the server-to-Enka lookup. The server derives opaque IDs using a keyed HMAC and keeps only the last four digits alongside sanitized snapshot data.
-2. Enka's TTL controls when another upstream request is permitted and how long a snapshot is visible. Database cleanup deletes expired snapshots and associated builds. No player polling, bulk discovery, or long-term archive runs. Refreshing requires re-entering the UID.
-3. Rankings only include valid five-artifact builds from active snapshots. Ties use SQL competition ranking. Top percentage is rank divided by the full eligible population, rounded up to one decimal place. Search does not change the population within the selected server. Global is the default.
-4. Use **Request removal** on a profile to submit it for review. In the Supabase SQL editor, review `public.leyra_removal_requests`. After verifying ownership or eligibility outside the guest endpoint, run `select public.leyra_approve_removal('<opaque-profile-id>');` to remove the snapshot and prevent re-import.
+1. A visitor submits a supported UID on first import. The server derives an opaque profile ID and encrypts the full UID for future manual lookups. The encrypted value is stored in a service-role-only private schema. Public responses include only the last four digits.
+2. **Refresh Profile** uses the stored UID and updates the profile and all builds through a single transaction after a successful Enka response. The last successful snapshot stays available while waiting or after an error. For an older profile missing its UID, the server verifies the re-entered UID against the existing opaque ID before saving it.
+3. Enka’s TTL and existing rate limits control repeat requests. Leyra retains snapshots until removal. No automated refresh or UID discovery runs. The scheduled job only deletes expired rate-limit rows.
+4. Use **Request removal** on a profile to submit it for review. In the Supabase SQL editor, review `public.leyra_removal_requests`. After verifying ownership or eligibility, run `select public.leyra_approve_removal('<opaque-profile-id>');` to remove the snapshot, delete its encrypted UID and block re-import.
 
-Enka documents caching by TTL. Verify retention and redistribution permission with Enka before enabling a long-term archive. Discord sign-in uses Supabase PKCE. The Leyra root URL must be in Supabase’s redirect allowlist. Genshin UID linking requires a future ownership verification flow.
+`LEYRA_UID_SECRET` may be configured as a dedicated encryption secret before storing UIDs. Otherwise the server derives a separate encryption key from the existing Leyra ID secret or service-role key using HKDF. Keep the effective secret stable or re-encrypt stored UIDs before rotation. Discord sign-in uses Supabase PKCE, and showcase shortcuts do not grant ownership privileges.
+
+Public leaderboards are temporarily disabled by `js/features.mjs`. The ranking views, route code, and database functions remain available for a future release. Restoring them requires redeploying both the frontend and Edge Function and restoring the navigation link.
 
 [Enka API documentation](https://github.com/EnkaNetwork/API-docs) · [Supabase Edge Function settings](https://supabase.com/docs/guides/functions/function-configuration)
 
@@ -30,8 +32,8 @@ Enka Tooltips v2 and Project Amber run in an opaque sandboxed frame with a restr
 
 UID region mapping follows verified Genshin prefixes. Nine-digit prefixes 1–3 are mainland official, 5 is Bilibili, 6 is America, 7 is Europe, 8 is Asia, and 9 is TW/HK/MO. Ten-digit prefix 18 is Asia. Enka determines whether a specific account or showcase can be retrieved.
 
-Profile statistics and character friendship are optional Enka fields. The Theater card shows Enka's numeric mode when a named difficulty mapping cannot be verified. Enka's public API guide covers TTL caching and rate limits. Its published privacy policy describes Enka's own practices. Neither source confirms permission for Leyra to retain and publicly redistribute identifiable showcases indefinitely, so this release keeps TTL-bound retention.
+Profile statistics and character friendship are optional Enka fields. The Theater card uses the reported numeric mode when a named difficulty mapping cannot be verified. Enka's API guidance allows clients to prevent repeat requests until the TTL runs out. Leyra applies this cooldown to manually requested refreshes.
 
 [Enka cache guidance](https://github.com/EnkaNetwork/API-docs/blob/master/api.md#before-you-request) · [Enka privacy policy](https://enka.network/privacy-policy)
 
-The signed-in account menu stores an opaque showcase shortcut and an optional header-name preference in the current user's Supabase account. The shortcut grants no ownership privileges. Refresh Showcase requests the UID again and uses the existing manual import cooldown.
+The signed-in account menu stores an opaque showcase shortcut and an optional header-name preference in the current user's Supabase account. The shortcut grants no ownership privileges. Refresh Showcase opens the public profile at its Refresh Profile control.

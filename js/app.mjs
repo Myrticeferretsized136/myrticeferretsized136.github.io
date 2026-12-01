@@ -1,12 +1,14 @@
+import { leaderboardsEnabled } from './features.mjs';
+import { connectProfileRefresh } from './profile-refresh.mjs';
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
-import { connectAccount } from './auth.mjs?v=20261201.4';
-import { api } from './api.mjs?v=20261201.3';
-import { isPublicId } from './data.mjs?v=20261201.2';
+import { connectAccount } from './auth.mjs?v=20261201.5';
+import { api } from './api.mjs?v=20261201.5';
+import { isPublicId } from './data.mjs?v=20261201.5';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 import { downloadCard } from './card.mjs?v=20261201.2';
-import * as views from './views.mjs?v=20261201.2';
+import * as views from './views.mjs?v=20261201.5';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
@@ -15,6 +17,8 @@ const pages = ['home', 'players', 'characters', 'leaderboards', 'changelog', 'ab
 let pendingSearch = '';
 let routeVersion = 0;
 let disconnectTooltips;
+let disconnectRefresh;
+let openRefreshFor;
 
 function closeMenu() {
   toggle.setAttribute('aria-expanded', 'false');
@@ -30,6 +34,8 @@ function routeKey(rawId, extra) {
 }
 
 async function route(moveFocus = false) {
+  disconnectRefresh?.();
+  disconnectRefresh = undefined;
   disconnectTooltips?.();
   disconnectTooltips = undefined;
   const version = ++routeVersion;
@@ -48,7 +54,9 @@ async function route(moveFocus = false) {
     window.scrollTo(0, 0);
   }
   try {
-    if (section === 'builds') {
+    if (section === 'leaderboards' && !leaderboardsEnabled) {
+      content.innerHTML = views.errorPage('Leaderboards are temporarily unavailable.');
+    } else if (section === 'builds') {
       const build = id ? await api('build', { id }) : null;
       if (!isCurrent()) return;
       content.innerHTML = views.build(build);
@@ -57,7 +65,11 @@ async function route(moveFocus = false) {
       const player = id ? await api('profile', { id }) : null;
       if (!isCurrent()) return;
       content.innerHTML = views.profile(player);
-      if (player) connectProfile(player, isCurrent);
+      if (player) {
+        connectProfile(player, isCurrent);
+        if (openRefreshFor === player.id) focusRefresh();
+      }
+      openRefreshFor = undefined;
     } else if (page === 'home') {
       content.innerHTML = views.home();
       connectHome();
@@ -158,7 +170,7 @@ function connectPlayers(isCurrent) {
   if (importForm.elements.uid.value) importForm.requestSubmit();
 }
 
-function connectImport(form, isCurrent, profileId) {
+function connectImport(form, isCurrent) {
   const message = form.querySelector('[role="status"]');
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -167,16 +179,10 @@ function connectImport(form, isCurrent, profileId) {
     button.disabled = true;
     message.textContent = 'Checking Enka…';
     try {
-      const result = await api('import', { uid, ...(profileId ? { id: profileId } : {}) });
+      const result = await api('import', { uid });
       if (!isCurrent()) return;
       form.elements.uid.value = '';
-      if (profileId && result.cached) {
-        message.textContent = 'This snapshot is still within Enka’s cache window.';
-      } else if (profileId) {
-        void route();
-      } else {
-        location.hash = `players/${result.id}`;
-      }
+      location.hash = `players/${result.id}`;
     } catch (error) {
       if (isCurrent()) message.textContent = error.message;
     } finally {
@@ -186,7 +192,13 @@ function connectImport(form, isCurrent, profileId) {
 }
 
 function connectProfile(player, isCurrent) {
-  connectImport(content.querySelector('#import-form'), isCurrent, player.id);
+  disconnectRefresh = connectProfileRefresh(content.querySelector('#profile-refresh'), player, async () => {
+    await route();
+    if (location.hash === `#players/${player.id}`) {
+      const status = content.querySelector('#profile-refresh [role="status"]');
+      if (status) status.textContent = 'Profile updated.';
+    }
+  });
   content.querySelector('#request-removal').addEventListener('click', async event => {
     const button = event.currentTarget;
     const status = content.querySelector('#removal-status');
@@ -258,5 +270,18 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 void connectAccount();
 window.addEventListener('hashchange', () => void route(true));
-window.addEventListener('leyra:profile-refresh', () => void route());
+function focusRefresh() {
+  const section = content.querySelector('#profile-refresh');
+  section?.scrollIntoView({ block: 'center' });
+  section?.querySelector('button').focus({ preventScroll: true });
+}
+
+window.addEventListener('leyra:open-refresh', event => {
+  const hash = `#players/${event.detail}`;
+  if (location.hash === hash) focusRefresh();
+  else {
+    openRefreshFor = event.detail;
+    location.hash = hash;
+  }
+});
 void route();

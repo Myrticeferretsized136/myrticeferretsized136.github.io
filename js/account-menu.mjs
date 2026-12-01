@@ -36,7 +36,6 @@ export function connectAccountMenu({ update, signOut }) {
   const dialog = document.querySelector('#account');
   const status = dialog.querySelector('#account-action-status');
   const linkForm = dialog.querySelector('#account-link');
-  const refreshForm = dialog.querySelector('#account-refresh');
   const settings = dialog.querySelector('#account-settings');
   const logout = menu.querySelector('#account-sign-out');
   const profileShortcut = dialog.querySelector('#account-linked-link');
@@ -55,18 +54,18 @@ export function connectAccountMenu({ update, signOut }) {
     dialog.querySelector('#account-linked').hidden = !id;
     if (id) profileShortcut.href = profileLink(id);
     else profileShortcut.removeAttribute('href');
-    refreshForm.hidden = !id;
     dialog.querySelector('#account-refresh-link').hidden = Boolean(id);
-    dialog.querySelector('#account-refresh-description').textContent = id
-      ? 'Enter the linked UID to request a manual refresh. Enka’s cooldown still applies.'
-      : 'Link a public showcase before refreshing it from your account.';
+    dialog.querySelector('#account-refresh-description').textContent =
+      'Link a public showcase before refreshing it from your account.';
   }
 
   function show(view) {
     if (!user || busy) return;
-    if (view === 'profile' && linkedId(user)) {
-      location.hash = profileLink(linkedId(user));
+    const id = linkedId(user);
+    if ((view === 'profile' || view === 'refresh') && id) {
       setOpen(false, true);
+      if (view === 'refresh') window.dispatchEvent(new CustomEvent('leyra:open-refresh', { detail: id }));
+      else location.hash = profileLink(id);
       return;
     }
     setOpen(false, true);
@@ -117,7 +116,6 @@ export function connectAccountMenu({ update, signOut }) {
   profileShortcut.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     linkForm.reset();
-    refreshForm.reset();
     if (user) toggle.focus();
   });
 
@@ -142,25 +140,6 @@ export function connectAccountMenu({ update, signOut }) {
     void run(unlink, async current => {
       await update({ leyra_showcase_id: null }, owner);
       if (current()) status.textContent = 'Showcase link removed.';
-    });
-  });
-  refreshForm.addEventListener('submit', event => {
-    event.preventDefault();
-    const id = linkedId(user);
-    const uid = refreshForm.elements.uid.value.trim();
-    if (!id) return;
-    void run(refreshForm.querySelector('button'), async current => {
-      status.textContent = 'Checking Enka…';
-      const result = await api('import', { uid, id });
-      if (!current()) return;
-      refreshForm.reset();
-      if (result.cached) {
-        status.textContent = 'This snapshot is still within Enka’s cache window.';
-        return;
-      }
-      dialog.close();
-      if (location.hash === profileLink(id)) window.dispatchEvent(new Event('leyra:profile-refresh'));
-      else location.hash = profileLink(id);
     });
   });
   settings.addEventListener('submit', event => {

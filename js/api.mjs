@@ -2,6 +2,7 @@ const endpoint = 'https://rtofktdkjdblvwozdwil.supabase.co/functions/v1/leyra';
 
 const messages = {
   invalid_uid: 'Enter a valid nine- or ten-digit Genshin Impact UID.',
+  uid_required: 'Enter the matching UID once to enable refresh for this older profile.',
   uid_mismatch: 'That UID does not match the profile you are refreshing.',
   profile_not_found: 'Enka could not find a player with that UID.',
   profile_unavailable: 'The game is not returning this player’s public profile.',
@@ -9,11 +10,10 @@ const messages = {
   build_data_unavailable: 'Leyra could not match the showcase builds to the available game metadata.',
   opted_out: 'This profile has been removed from Leyra.',
   refresh_wait: 'A recent UID lookup is still on cooldown.',
-  snapshot_window_closed: 'Enka’s snapshot expired before Leyra could save it.',
   upstream_busy: 'Enka is busy. Please try again later.',
   upstream_unavailable: 'Enka is temporarily unavailable. Please try again later.',
   rate_limited: 'Too many requests. Please wait and try again.',
-  not_found: 'This cached entry is unavailable or has expired. Import the profile again to refresh it.',
+  not_found: 'This profile or build is unavailable. You can try importing the profile from Players.',
 };
 
 export async function api(action, options = {}) {
@@ -32,7 +32,10 @@ export async function api(action, options = {}) {
     const retry = Number.isFinite(seconds)
       ? ` Try again in about ${seconds < 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} min`}.`
       : '';
-    throw new Error(message + retry);
+    const error = new Error(message + retry);
+    error.retryAt = payload?.retryAt;
+    error.requiresUid = payload?.requiresUid;
+    throw error;
   }
   return payload;
 }
