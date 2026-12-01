@@ -206,7 +206,7 @@ export function profile(player) {
       </form>` : ''}
       ${player ? endgame(player.stats) : ''}
       <h2>Character showcase</h2>
-      ${player?.showcase?.length ? `<div class="character-grid">${characterCards(player.showcase, 'builds')}</div>`
+      ${player?.showcase?.length ? `<div id="profile-builds"><nav class="character-selector" aria-label="Showcase characters">${characterSelector(player.showcase, player.showcase[0])}</nav><div id="profile-build-content"></div></div>`
         : empty('builds', 'No public builds available', 'Public character builds appear here once they’re indexed.')}
     </section>
     ${player ? `<section class="panel directory">
@@ -231,16 +231,15 @@ export function characterDetail(character) {
 
 const artifactSlots = ['Flower', 'Plume', 'Sands', 'Goblet', 'Circlet'];
 
-export function build(build, settings, mode = 'card') {
+export function build(build, settings, mode = 'card', embedded = false) {
   if (!build) return errorPage('This character build is unavailable.');
   const total = buildCV(build);
   const player = `${escapeText(build.playerName)} · ${publicUid(build.uidLastFour)} · ${regionLabel(build.region)}`;
   const score = total === null ? '—' : total.toFixed(1);
   const gameCharacter = build.characterId?.replace(/^c-/, '');
-  return `<a class="back" href="${url('players', build.playerId)}">Player profile</a>
-    <h1 class="sr-only">${escapeText(build.name)}</h1>
+  return `${embedded ? '' : `<a class="back" href="${url('players', build.playerId)}">Player profile</a><h1 class="sr-only">${escapeText(build.name)}</h1>`}
     <div class="build-switcher">
-      <nav class="character-selector" id="build-characters" aria-label="Showcase characters">${characterSelector([build], build)}</nav>
+      ${embedded ? '' : `<nav class="character-selector" id="build-characters" aria-label="Showcase characters">${characterSelector([build], build)}</nav>`}
       <div class="build-view-switch" role="group" aria-label="Showcase view">
         <button class="button" data-build-view="card" type="button" aria-pressed="${mode === 'card'}">Card View</button>
         <button class="button" data-build-view="detail" type="button" aria-pressed="${mode === 'detail'}">Detailed View</button>
