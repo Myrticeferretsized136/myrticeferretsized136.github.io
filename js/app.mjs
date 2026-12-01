@@ -1,7 +1,7 @@
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
 import { connectAccount } from './auth.mjs?v=20261201.2';
-import { api } from './api.mjs?v=20261201.2';
+import { api } from './api.mjs?v=20261201.3';
 import { isPublicId } from './data.mjs?v=20261201.2';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
@@ -163,13 +163,13 @@ function connectImport(form, isCurrent, profileId) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const uid = form.elements.uid.value.trim();
-    form.elements.uid.value = '';
     const button = form.querySelector('button');
     button.disabled = true;
     message.textContent = 'Checking Enka…';
     try {
       const result = await api('import', { uid, ...(profileId ? { id: profileId } : {}) });
       if (!isCurrent()) return;
+      form.elements.uid.value = '';
       if (profileId && result.cached) {
         message.textContent = 'This snapshot is still within Enka’s cache window.';
       } else if (profileId) {

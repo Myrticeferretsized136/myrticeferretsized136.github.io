@@ -8,7 +8,8 @@ const messages = {
   showcase_unavailable: 'The showcase is private or empty. Enable Show Character Details in Genshin Impact and try again after the Enka cache expires.',
   build_data_unavailable: 'Leyra could not match the showcase builds to the available game metadata.',
   opted_out: 'This profile has been removed from Leyra.',
-  refresh_wait: 'Enka recently checked this UID. Please wait before trying again.',
+  refresh_wait: 'A recent UID lookup is still on cooldown.',
+  snapshot_window_closed: 'Enka’s snapshot expired before Leyra could save it.',
   upstream_busy: 'Enka is busy. Please try again later.',
   upstream_unavailable: 'Enka is temporarily unavailable. Please try again later.',
   rate_limited: 'Too many requests. Please wait and try again.',
@@ -24,6 +25,14 @@ export async function api(action, options = {}) {
     throw new Error('Leyra’s data service could not be reached. Please try again.');
   }
   const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload) throw new Error(messages[payload?.error] ?? 'Leyra’s data service is temporarily unavailable.');
+  if (!response.ok || !payload) {
+    const message = messages[payload?.error] ?? 'Leyra’s data service is temporarily unavailable.';
+    const retryAt = Date.parse(payload?.retryAt);
+    const seconds = Math.max(1, Math.ceil((retryAt - Date.now()) / 1000));
+    const retry = Number.isFinite(seconds)
+      ? ` Try again in about ${seconds < 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} min`}.`
+      : '';
+    throw new Error(message + retry);
+  }
   return payload;
 }

@@ -17,7 +17,7 @@ const headers = {
   Vary: 'Origin',
 };
 const send = (payload, status = 200) => Response.json(payload, { headers, status });
-const failure = (error, status) => send({ error }, status);
+const failure = (error, status, details = {}) => send({ error, ...details }, status);
 const patterns = {
   profile: /^p-[a-f0-9]{32}$/,
   build: /^b-[a-f0-9]{32}$/,
@@ -86,7 +86,16 @@ async function importShowcase(body, client) {
   if (cached) return send({ id, cached: true, expiresAt: cached.expiresAt });
   const globalPause = await database('leyra_limits?key=eq.upstream-pause&expires_at=gt.now&select=key');
   if (globalPause.length || !(await limit('import-global', 20, 60))) return failure('upstream_busy', 429);
-  if (!(await limit(`uid:${id}`, 1, 60))) return failure('refresh_wait', 429);
+  const cooldown = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
+  if (cooldown.length) return failure('refresh_wait', 429, { retryAt: cooldown[0].expires_at });
+
+  // Load metadata before Enka starts the showcase TTL clock.
+  const metadata = await gameMetadata(true).catch(() => null);
+  if (!metadata) return failure('build_data_unavailable', 503);
+  if (!(await limit(`uid:${id}`, 1, 60))) {
+    const active = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
+    return failure('refresh_wait', 429, { retryAt: active[0]?.expires_at });
+  }
 
   let upstream;
   try {
@@ -115,21 +124,22 @@ async function importShowcase(body, client) {
     return failure('upstream_unavailable', 502);
   }
   const expiresAt = Date.now() + raw.ttl * 1000;
+  const retryAt = new Date(Date.now() + Math.max(60, raw.ttl) * 1000).toISOString();
   // Extend the cooldown even when the response contains no public showcase.
   await database('leyra_limits', {
     method: 'POST', prefer: 'resolution=merge-duplicates',
-    body: { key: `uid:${id}`, used: 1, expires_at: new Date(Date.now() + Math.max(60, raw.ttl) * 1000).toISOString() },
+    body: { key: `uid:${id}`, used: 1, expires_at: retryAt },
   });
   if (raw.profileUnavailable) return failure('profile_unavailable', 404);
   if (!Array.isArray(raw.avatarInfoList) || !raw.avatarInfoList.length) return failure('showcase_unavailable', 404);
-  const profile = normalizeShowcase(raw, body.uid, await gameMetadata(true));
+  const profile = normalizeShowcase(raw, body.uid, metadata);
   if (!profile?.builds.length) return failure('build_data_unavailable', 503);
   const { builds, ...player } = profile;
   const portable = await Promise.all(builds.map(async build => ({
     ...build, id: await opaque('b', `${id}:${build.characterId}`),
   })));
   const remaining = Math.floor((expiresAt - Date.now()) / 1000);
-  if (remaining <= 0) return failure('refresh_wait', 429);
+  if (remaining <= 0) return failure('snapshot_window_closed', 503, { retryAt });
   const saved = await rpc('save', { p_id: id, p_player: player, p_builds: portable, p_ttl: remaining });
   return saved ? send({ id, cached: false }) : failure('opted_out', 404);
 }
