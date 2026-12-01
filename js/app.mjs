@@ -10,7 +10,7 @@ import { isPublicId } from './data.mjs?v=20261201.9';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 import { downloadCard } from './card.mjs?v=20261201.13';
-import * as views from './views.mjs?v=20261202.23';
+import * as views from './views.mjs?v=20261202.24';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
@@ -200,6 +200,8 @@ function connectProfile(player, isCurrent) {
   if (panel && player.showcase?.length) {
     const target = panel.querySelector('#profile-build-content');
     const selector = panel.querySelector('nav');
+    for (const button of panel.querySelectorAll('[data-scroll]')) button.addEventListener('click', () => selector.scrollBy({left:Number(button.dataset.scroll)*Math.max(84,selector.clientWidth*.8),behavior:'smooth'}));
+    selector.addEventListener('wheel', event => { if(selector.scrollWidth <= selector.clientWidth || Math.abs(event.deltaX)>Math.abs(event.deltaY)) return; const max=selector.scrollWidth-selector.clientWidth; if((event.deltaY<0&&selector.scrollLeft<=0)||(event.deltaY>0&&selector.scrollLeft>=max-1))return; event.preventDefault(); selector.scrollLeft+=event.deltaY; },{passive:false});
     let selection = 0;
     let activeId;
     let pendingId;
