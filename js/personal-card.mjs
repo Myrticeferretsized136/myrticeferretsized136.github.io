@@ -75,7 +75,7 @@ export function personalCard(build, settings) {
     <div class="card-character">
       ${art.length ? `<img class="card-splash" data-fallback data-portrait-fallback="${cardText(art.slice(1).join(' '))}"
         src="${cardText(art[0])}" alt="" referrerpolicy="no-referrer">` : ''}
-      <div class="card-brand">${icon('star')} Leyra</div>
+      
       <div class="card-character-info">
         <p class="card-element">${cardText(build.element)} ${build.weaponType ? `· ${cardText(build.weaponType)}` : ''}</p>
         <h2 id="personal-card-title">${cardText(build.name)}</h2>
@@ -110,6 +110,6 @@ export function personalCard(build, settings) {
           ${artifact.substats?.length ? statList(artifact.substats, 'card-substats') : ''}</div>`
         : `<p class="card-unavailable">${slot} · No artifact reported</p>`}</section>`).join('')}
     </div>
-    <footer class="personal-card-foot"><span>${identification.map(cardText).join(' · ')}</span><span>${stamp ? `Updated ${cardText(stamp)}` : 'leyraindex.github.io'}</span></footer>
+    <footer class="personal-card-foot"><span>${identification.map(cardText).join(' · ')}</span><span>${stamp ? `Updated ${cardText(stamp)}` : 'leyraindex.github.io'}</span><span class="card-footer-brand"><img src="assets/leyra.svg" alt=""> Leyra.</span></footer>
   </article></div>${data.incomplete && build.playerId ? `<p class="card-refresh-note">This snapshot is missing artifact values. <a href="#players/${encodeURIComponent(build.playerId)}">Refresh the player profile</a> to retrieve the latest showcase.</p>` : ''}`;
 }
