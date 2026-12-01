@@ -132,3 +132,32 @@
 .card-artifact:has(.card-artifact-cv[data-rating="Elite"]) { border-color: #c8a0ff; }
 .card-artifact:has(.card-artifact-cv[data-rating="Excellent"]) { border-color: #77b9ed; }
 .card-artifact:has(.card-artifact-cv[data-rating="Good"]) { border-color: #75c9a1; }
+
+/* V4 approved concept: generous equipment tiles and a continuous artwork backdrop. */
+@container (min-width: 821px) {
+.personal-card { aspect-ratio: 1.95; grid-template: minmax(0,1fr) 17cqw 2cqw / 46% 54%; border: 1px solid color-mix(in srgb,var(--card-accent) 28%,transparent); background: radial-gradient(ellipse at 24% 32%,var(--card-shade),transparent 58%),linear-gradient(115deg,var(--card-base),#101019 82%); }
+.card-character { overflow: visible; }
+.card-splash { inset: -18% -22%; width: 144%; height: 140%; object-fit: cover; mask-image: linear-gradient(90deg,#000 5%,#000 58%,transparent 84%); }
+.card-character-info { inset: 1.2cqw auto auto 1.5cqw; padding: .6cqw; border-radius: .5cqw; background: linear-gradient(110deg,#090912b0,transparent); }
+.personal-card h2 { font-size: 3cqw; letter-spacing: -.025em; }
+.card-constellations { bottom: .7cqw; gap: .3cqw; }
+.card-skill { width: 2.65cqw; height: 2.65cqw; }
+.card-talents { bottom: 1.4cqw; }
+.card-loadout { position: relative; z-index: 1; justify-content: flex-start; padding: 1.1cqw 1.8cqw .4cqw 1.2cqw; gap: .35cqw; }
+.card-weapon { background: #10101880; border: 1px solid #ffffff20; border-radius: .7cqw; padding: .35cqw .9cqw; gap: 1cqw; }
+.card-weapon-icon { width: 5.6cqw; height: 5.6cqw; }
+.card-weapon strong { font-size: 1.65cqw; }
+.card-stats > div { min-height: 1.72cqw; font-size: 1.28cqw; }
+.card-stats dt { font-weight: 500; }
+.card-sets { color: #b7e5a0; font-size: 1.1cqw; }
+.card-equipment { background: linear-gradient(0deg,#101018f0,#10101855); padding: .25cqw 1cqw .5cqw; gap: .65cqw; }
+.card-artifact { padding: .8cqw; border-radius: .8cqw; background: linear-gradient(150deg,#101019ed,color-mix(in srgb,var(--card-base) 70%,#101019)); }
+.card-artifact-icon { width: 5.2cqw; height: 5.2cqw; top: .6cqw; left: .45cqw; }
+.card-artifact-top,.card-artifact-main { padding-left: 5cqw; }
+.card-artifact-main { min-height: 3.8cqw; font-size: 1.18cqw; }
+.card-artifact-main > span:first-child { font-weight: 800; }
+.card-artifact-cv { position: absolute; bottom: .55cqw; left: 50%; transform: translateX(-50%); border: 1px solid currentColor; border-radius: .4cqw; padding: .2cqw .5cqw; font-size: .95cqw; }
+.personal-card .card-substats { margin-top: .5cqw; gap: .35cqw; }
+.card-substats :is(dt,dd) { font-size: 1.04cqw; }
+.card-equipment-heading strong { font-size: 1.6cqw; }
+}
