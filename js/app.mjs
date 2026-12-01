@@ -44,7 +44,7 @@ async function route(moveFocus = false) {
   disconnectTooltips = undefined;
   const version = ++routeVersion;
   const [section, rawId, extra] = location.hash.slice(1).split('/');
-  const page = pages.includes(section) ? section : section === 'builds' ? 'characters' : 'home';
+  const page = pages.includes(section) ? section : section === 'builds' ? 'players' : 'home';
   const id = routeKey(rawId, extra);
   const isCurrent = () => version === routeVersion;
   for (const link of nav.querySelectorAll('a')) {
