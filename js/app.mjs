@@ -201,19 +201,55 @@ function connectProfile(player, isCurrent) {
     const target = panel.querySelector('#profile-build-content');
     const selector = panel.querySelector('nav');
     let selection = 0;
+    let activeId;
+    let pendingId;
+    const warm = new Map();
+    const prepare = id => {
+      if (warm.has(id)) return warm.get(id);
+      const promise = loadBuild(id, player.id).then(async build => {
+        if (!build) return build;
+        const template = document.createElement('template');
+        template.innerHTML = personalCard(build, cardSettings);
+        await Promise.race([
+          Promise.all([...template.content.querySelectorAll('img')].map(img => {
+            const preload = new Image();
+            preload.src = img.getAttribute('src');
+            return preload.decode().catch(() => {});
+          })),
+          new Promise(resolve => setTimeout(resolve, 700))
+        ]);
+        return build;
+      }).catch(error => { warm.delete(id); throw error; });
+      warm.set(id, promise);
+      return promise;
+    };
     const select = async id => {
+      if (id === pendingId || (id === activeId && !pendingId)) return;
+      pendingId = id;
       const token = ++selection;
       const current = () => isCurrent() && token === selection;
-      disconnectTooltips?.(); disconnectTooltips = undefined;
-      selector.innerHTML = characterSelector(player.showcase, { id });
-      target.innerHTML = views.status('Loading build…');
+      target.setAttribute('aria-busy', 'true');
+      if (!activeId) target.innerHTML = views.status('Loading build…');
       try {
-        const build = await loadBuild(id);
+        const build = await prepare(id);
         if (!current()) return;
+        if (!build) throw new Error('Build unavailable.');
+        disconnectTooltips?.(); disconnectTooltips = undefined;
+        activeId = id;
+        for (const link of selector.querySelectorAll('a')) {
+          if (link.hash === '#builds/' + encodeURIComponent(id)) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        }
         target.innerHTML = views.build(build, cardSettings, buildView, true);
         if (build) connectBuild(build, current, true);
       } catch (error) {
-        if (current()) target.innerHTML = views.status(error.message);
+        if (current()) {
+          const status = target.querySelector('#build-status');
+          if (status) status.textContent = error.message;
+          else target.innerHTML = views.status(error.message);
+        }
+      } finally {
+        if (current()) { pendingId = undefined; target.removeAttribute('aria-busy'); }
       }
     };
     selector.addEventListener('click', event => {
@@ -223,7 +259,12 @@ function connectProfile(player, isCurrent) {
       const id = routeKey(link.hash.split('/')[1]);
       if (id) void select(id);
     });
-    void select(player.showcase[0].id);
+    void select(player.showcase[0].id).then(async () => {
+      for (const sibling of player.showcase.slice(1)) {
+        if (!isCurrent()) break;
+        await prepare(sibling.id).catch(() => {});
+      }
+    });
   }
   disconnectRefresh = connectProfileRefresh(content.querySelector('#profile-refresh'), player, async () => {
     clearShowcase(player.id);
