@@ -281,3 +281,6 @@ dialog p { margin-block: 10px; }
 .uid-stat-icon { color:#c6a9ff; font-size:22px; line-height:1; }
 .uid-profile-times { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:12px 0; border-top:1px solid #ffffff15; color:#b9aecb; font-size:12px; }
 @media(max-width:560px){ .uid-profile-stats {grid-template-columns:repeat(2,minmax(0,1fr));} .uid-profile-header #profile-refresh {justify-content:flex-start;} }
+
+.uid-stat-icon { height:26px; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; }
+.uid-stat-icon img { width:24px; height:24px; object-fit:contain; }
