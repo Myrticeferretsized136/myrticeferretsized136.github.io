@@ -1,9 +1,10 @@
+import { personalCard, characterSelector } from './personal-card.mjs';
 import { leaderboardsEnabled } from './features.mjs';
 import { friendshipLevel } from './friendship.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
 import { artifactCV, artifactRating, buildCV } from './cv.mjs';
-import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.5';
+import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.8';
 import { isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 
@@ -235,20 +236,24 @@ export function characterDetail(character) {
 
 const artifactSlots = ['Flower', 'Plume', 'Sands', 'Goblet', 'Circlet'];
 
-export function build(build) {
+export function build(build, settings, mode = 'card') {
   if (!build) return errorPage('This character build is unavailable.');
   const total = buildCV(build);
   const player = `${escapeText(build.playerName)} · ${publicUid(build.uidLastFour)} · ${regionLabel(build.region)}`;
   const score = total === null ? '—' : total.toFixed(1);
   const gameCharacter = build.characterId?.replace(/^c-/, '');
   return `<a class="back" href="${url('players', build.playerId)}">Player profile</a>
-    ${heading(escapeText(build.name), player)}
-    <div class="actions">
-      <button id="open-card" class="button primary">Showcase card</button>
-      <button id="share-build" class="button">Copy build link</button>
-      ${leaderboardsEnabled ? `<a class="button" href="${url('leaderboards', build.characterId)}">Leaderboard</a>` : ''}
-      <span id="build-status" role="status"></span>
+    <h1 class="sr-only">${escapeText(build.name)}</h1>
+    <div class="build-switcher">
+      <nav class="character-selector" id="build-characters" aria-label="Showcase characters">${characterSelector([build], build)}</nav>
+      <div class="build-view-switch" role="group" aria-label="Showcase view">
+        <button class="button" data-build-view="card" type="button" aria-pressed="${mode === 'card'}">Card View</button>
+        <button class="button" data-build-view="detail" type="button" aria-pressed="${mode === 'detail'}">Detailed View</button>
+      </div>
     </div>
+    <div id="build-card-view"${mode === 'detail' ? ' hidden' : ''}>${personalCard(build, settings)}</div>
+    <div id="build-detailed-view"${mode === 'card' ? ' hidden' : ''}>
+    <div class="page-heading"><h2>${escapeText(build.name)}</h2><p>${player}</p></div>
     <div class="detail-grid">
       <section class="panel details">
         ${image(build.portrait ?? build.artwork, 'build-portrait')}
@@ -286,23 +291,30 @@ export function build(build) {
         </article>`;
       }).join('')}</div>
     </section>
+    </div>
+    <div class="actions card-actions">
+      <button id="export-card" class="button primary" type="button">Download PNG</button>
+      <button id="share-build" class="button" type="button">Share</button>
+      <button id="display-card" class="button" type="button" aria-haspopup="dialog">Display settings</button>
+      ${/^\d+$/.test(gameCharacter?.split('-')[0] ?? '') ? `<a class="button" href="https://gi.yatta.moe/en/avatar/${gameCharacter.split('-')[0]}/" target="_blank" rel="noopener noreferrer">Character Guide</a>` : ''}
+      ${leaderboardsEnabled ? `<a class="button" href="${url('leaderboards', build.characterId)}">Leaderboard</a>` : ''}
+      <span id="build-status" role="status"></span>
+    </div>
     <aside id="game-tooltip" class="game-tooltip" aria-label="Enka game details" hidden>
       <div class="game-tooltip-header"><strong>Game details</strong><button class="button" type="button" aria-label="Close game details">×</button></div>
       <p role="status"></p><div class="game-tooltip-body"></div>
     </aside>
-    <dialog id="showcase-card" aria-labelledby="card-title" class="showcase-dialog">
-      <form method="dialog" class="dialog-close"><button class="button" aria-label="Close showcase card">×</button></form>
-      <div class="compact-card">
-        <p class="eyebrow"><img src="assets/leyra.svg" width="32" height="32" alt=""> Leyra</p>
-        ${image(build.portrait ?? build.artwork, 'card-portrait')}
-        <h2 id="card-title">${escapeText(build.name)}</h2><p>${player}</p>
-        ${friendshipBadge(build.friendship)}
-        ${facts([['Level', build.level], ['Element', build.element], ['Weapon', build.weapon?.name], ['Artifact CV', score]])}
+    <dialog id="card-settings" aria-labelledby="card-settings-title">
+      <form method="dialog" class="dialog-close"><button type="submit" class="button" aria-label="Close display settings">×</button></form>
+      <h2 id="card-settings-title">Display settings</h2>
+      <div class="account-form">
+        <label class="account-checkbox"><input type="checkbox" name="showName"${settings?.showName !== false ? ' checked' : ''}>Show player name</label>
+        <label class="account-checkbox"><input type="checkbox" name="showUid"${settings?.showUid !== false ? ' checked' : ''}>Show masked UID</label>
       </div>
-      <button class="button primary" id="export-card">Download PNG</button>
-      <p>PNG export includes Leyra branding and build stats.</p><p role="status"></p>
+      <p>These settings apply to Card View and PNG downloads.</p>
     </dialog>`;
 }
+
 
 export function changelog() {
   return `${heading('Changelog', 'Follow updates to Leyra as the project develops.')}

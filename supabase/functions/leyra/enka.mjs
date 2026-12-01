@@ -23,10 +23,11 @@ export function enkaError(status, code) {
 
 function equipmentStat(stat, property, english) {
   const key = stat?.[property];
+  const value = stat?.statValue ?? stat?.propValue;
   if (typeof key !== 'string' || !/^FIGHT_PROP_[A-Z_]+$/.test(key) ||
-    !Number.isFinite(stat.propValue) || stat.propValue < 0) return null;
+    !Number.isFinite(value) || value < 0) return null;
   const label = { FIGHT_PROP_CRITICAL: 'CRIT Rate', FIGHT_PROP_CRITICAL_HURT: 'CRIT DMG' }[key] ?? english[key] ?? key;
-  return [label, percent.test(key) ? `${stat.propValue}%` : stat.propValue];
+  return [label, percent.test(key) ? `${value}%` : value];
 }
 
 function avatarBuild(avatar, metadata) {
@@ -76,7 +77,7 @@ function avatarBuild(avatar, metadata) {
       icon: gameAsset(flat.icon) ?? gameAsset(item?.Icon), rarity,
       level: level === null ? null : level - 1,
       mainStat: main?.join(' ') ?? null,
-      substats: substats && substats.every(Boolean) && substats.length <= 4 && new Set(substats.map(([label]) => label)).size === substats.length ? substats : null,
+      substats: substats && substats.every(Boolean) && substats.length <= 4 && new Set((raw ?? []).map(stat => stat.appendPropId)).size === substats.length ? substats : null,
     };
     const setName = english[flat.setNameTextHashMap] ?? english[metadata.relics?.Sets?.[item?.SetId]?.Name];
     if (setName) sets.set(setName, (sets.get(setName) ?? 0) + 1);

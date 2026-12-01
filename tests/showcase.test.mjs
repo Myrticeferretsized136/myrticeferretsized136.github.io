@@ -1,3 +1,4 @@
+import { personalCard, portraitSources } from '../js/personal-card.mjs';
 import { downloadCard } from '../js/card.mjs';
 import { uidRegion } from '../js/regions.mjs';
 import test from 'node:test';
@@ -112,9 +113,10 @@ test('profile normalization preserves reported stats, zero values and optional f
   assert.match(build(player.builds[0].payload), /Friendship Lv\. 10/);
 });
 
-test('PNG drawing includes only valid friendship and highlights level ten', () => {
+test('PNG drawing includes only valid friendship and highlights level ten', async () => {
   const messages = [];
   const context = {
+    scale() {}, createLinearGradient() { return { addColorStop() {} }; },
     fillRect() {}, fillText(value) { messages.push([value, this.fillStyle]); },
   };
   const original = globalThis.document;
@@ -123,13 +125,54 @@ test('PNG drawing includes only valid friendship and highlights level ten', () =
       ? { getContext: () => context, toDataURL: () => 'data:image/png;base64,' }
       : { click() {} },
     };
-    downloadCard({ friendship: 10 });
+    await downloadCard({ friendship: 10 });
     assert.ok(messages.some(([label, color]) => label === '♥  Friendship Lv. 10' && color === '#e2c9ff'));
     messages.length = 0;
-    downloadCard({ friendship: null });
+    await downloadCard({ friendship: null });
     assert.ok(messages.every(([label]) => !label.includes('Friendship')));
   } finally {
     if (original === undefined) delete globalThis.document;
     else globalThis.document = original;
   }
+});
+
+test('personal cards use known art and honor optional masking settings', () => {
+  const snapshot = { name: '<Fixture>', element: 'Cryo', portrait: 'https://enka.network/ui/UI_AvatarIcon_Ayaka.png',
+    playerName: 'Fixture player', uidLastFour: '1234', stats: [['CRIT Rate', '10%']], artifacts: {
+      Flower: { name: 'Artifact', rarity: 5, level: 20, mainStat: 'HP 4780', substats: [
+        ['CRIT Rate', '5%'], ['CRIT DMG', '9%'], ['ATK', 12], ['DEF', 23],
+      ] },
+    } };
+  assert.match(portraitSources(snapshot)[0], /UI_Gacha_AvatarImg_Ayaka/);
+  const html = personalCard(snapshot);
+  assert.match(html, /&lt;Fixture&gt;/);
+  assert.match(html, /XXXXX1234/);
+  assert.match(html, /19.0 CV · Average/);
+  assert.match(html, /<dt>DEF<\/dt><dd>23<\/dd>/);
+  assert.doesNotMatch(personalCard(snapshot, { showName: false, showUid: false }), /Fixture player|XXXXX1234/);
+  assert.equal(portraitSources({ portrait: 'https://external.test/ui/UI_AvatarIcon_Ayaka.png' }).length, 0);
+});
+
+test('Enka statValue records populate all artifact stats and CV', () => {
+  const snapshot = fixture();
+  for (const piece of snapshot.avatarInfoList[0].equipList) {
+    const { flat } = piece;
+    if (!flat.reliquaryMainstat) continue;
+    const values = [flat.reliquaryMainstat, ...flat.reliquarySubstats];
+    for (const stat of values) {
+      stat.statValue = stat.propValue;
+      delete stat.propValue;
+    }
+  }
+  snapshot.avatarInfoList[0].equipList[0].flat.reliquarySubstats.push(
+    { appendPropId: 'FIGHT_PROP_DEFENSE', statValue: 20 },
+    { appendPropId: 'FIGHT_PROP_DEFENSE_PERCENT', statValue: 7.3 },
+  );
+  const localized = { ...metadata, locs: { en: {
+    ...metadata.locs.en, FIGHT_PROP_DEFENSE: 'DEF', FIGHT_PROP_DEFENSE_PERCENT: 'DEF',
+  } } };
+  const normalized = normalizeShowcase(snapshot, uid, localized).builds[0];
+  assert.equal(normalized.totalCv, 74);
+  assert.match(normalized.payload.artifacts.Flower.mainStat, /31.1%/);
+  assert.deepEqual(normalized.payload.artifacts.Flower.substats, [['CRIT DMG', '14.8%'], ['DEF', 20], ['DEF', '7.3%']]);
 });

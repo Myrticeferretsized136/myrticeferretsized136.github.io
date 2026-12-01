@@ -1,14 +1,16 @@
+import { clearShowcase, loadBuild, loadShowcase } from './showcase-cache.mjs';
+import { characterSelector, personalCard } from './personal-card.mjs';
 import { leaderboardsEnabled } from './features.mjs';
 import { connectProfileRefresh } from './profile-refresh.mjs';
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
 import { connectAccount } from './auth.mjs?v=20261201.7';
 import { api } from './api.mjs?v=20261201.7';
-import { isPublicId } from './data.mjs?v=20261201.5';
+import { isPublicId } from './data.mjs?v=20261201.8';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
-import { downloadCard } from './card.mjs?v=20261201.2';
-import * as views from './views.mjs?v=20261201.7';
+import { downloadCard } from './card.mjs?v=20261201.8';
+import * as views from './views.mjs?v=20261201.8';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
@@ -19,6 +21,8 @@ let routeVersion = 0;
 let disconnectTooltips;
 let disconnectRefresh;
 let openRefreshFor;
+let buildView = 'card';
+const cardSettings = { showName: true, showUid: true };
 
 function closeMenu() {
   toggle.setAttribute('aria-expanded', 'false');
@@ -57,10 +61,10 @@ async function route(moveFocus = false) {
     if (section === 'leaderboards' && !leaderboardsEnabled) {
       content.innerHTML = views.errorPage('Leaderboards are temporarily unavailable.');
     } else if (section === 'builds') {
-      const build = id ? await api('build', { id }) : null;
+      const build = id ? await loadBuild(id) : null;
       if (!isCurrent()) return;
-      content.innerHTML = views.build(build);
-      if (build) connectBuild(build);
+      content.innerHTML = views.build(build, cardSettings, buildView);
+      if (build) connectBuild(build, isCurrent);
     } else if (page === 'players' && rawId !== undefined) {
       const player = id ? await api('profile', { id }) : null;
       if (!isCurrent()) return;
@@ -193,6 +197,7 @@ function connectImport(form, isCurrent) {
 
 function connectProfile(player, isCurrent) {
   disconnectRefresh = connectProfileRefresh(content.querySelector('#profile-refresh'), player, async () => {
+    clearShowcase(player.id);
     await route();
     if (location.hash === `#players/${player.id}`) {
       const status = content.querySelector('#profile-refresh [role="status"]');
@@ -226,16 +231,39 @@ function connectLeaderboard(character, isCurrent) {
   });
 }
 
-function connectBuild(build) {
+function connectBuild(build, isCurrent) {
   disconnectTooltips = connectTooltips(content);
-  const dialog = content.querySelector('#showcase-card');
+  const card = content.querySelector('#build-card-view');
+  const detail = content.querySelector('#build-detailed-view');
+  const settings = content.querySelector('#card-settings');
   const status = content.querySelector('#build-status');
-  content.querySelector('#open-card').addEventListener('click', () => dialog.showModal());
-  content.querySelector('#export-card').addEventListener('click', () => {
+  const viewButtons = content.querySelectorAll('[data-build-view]');
+
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      buildView = button.dataset.buildView;
+      card.hidden = buildView !== 'card';
+      detail.hidden = !card.hidden;
+      for (const option of viewButtons) option.setAttribute('aria-pressed', String(option === button));
+    });
+  }
+  content.querySelector('#display-card').addEventListener('click', () => settings.showModal());
+  settings.addEventListener('change', event => {
+    if (!Object.hasOwn(cardSettings, event.target.name)) return;
+    cardSettings[event.target.name] = event.target.checked;
+    card.innerHTML = personalCard(build, cardSettings);
+  });
+  content.querySelector('#export-card').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    status.textContent = 'Preparing high-resolution PNG…';
     try {
-      downloadCard(build);
+      await downloadCard(build, { ...cardSettings });
+      if (isCurrent()) status.textContent = 'PNG ready.';
     } catch {
-      dialog.querySelector('[role="status"]').textContent = 'PNG export is unavailable in this browser.';
+      if (isCurrent()) status.textContent = 'PNG export is unavailable in this browser.';
+    } finally {
+      button.disabled = false;
     }
   });
   content.querySelector('#share-build').addEventListener('click', async () => {
@@ -246,6 +274,11 @@ function connectBuild(build) {
       status.textContent = 'Copy the build link from your address bar.';
     }
   });
+  if (build.playerId) {
+    void loadShowcase(build).then(showcase => {
+      if (isCurrent() && showcase.length) content.querySelector('#build-characters').innerHTML = characterSelector(showcase, build);
+    }).catch(() => {});
+  }
 }
 
 toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') === 'false'));
@@ -258,6 +291,17 @@ document.addEventListener('keydown', event => {
 });
 content.addEventListener('error', event => {
   if (event.target instanceof HTMLImageElement && event.target.dataset.fallback !== undefined) {
+    const alternatives = event.target.dataset.portraitFallback?.split(' ').filter(Boolean);
+    if (alternatives?.length) {
+      const [next, ...remaining] = alternatives;
+      event.target.dataset.portraitFallback = remaining.join(' ');
+      event.target.src = next;
+      return;
+    }
+    if (event.target.dataset.portraitFallback !== undefined) {
+      event.target.remove();
+      return;
+    }
     const placeholder = document.createElement('span');
     placeholder.className = `${event.target.className} image-placeholder`;
     placeholder.innerHTML = icon('star');

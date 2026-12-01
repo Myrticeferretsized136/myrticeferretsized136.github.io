@@ -5,9 +5,9 @@ Leyra is a non-commercial, English-language Genshin Impact showcase for profiles
 ## Develop and verify
 
 - Serve the checkout with `python3 -m http.server 3000` and open `http://localhost:3000/`. Navigation uses fragments and assets use relative paths.
-- Run `node --test tests/*.test.mjs` to test Enka normalization, UID masking, asset fallbacks, CV ratings, ranking ties, and incomplete builds.
+- Run `node --test tests/*.test.mjs` to test Enka normalization, UID masking, asset fallbacks, CV ratings, card rendering, ranking ties, and incomplete builds.
 - The production Edge Function accepts the published site origin. Use a locally deployed function and set `LEYRA_ORIGIN=http://localhost:3000` for end-to-end development. Point `js/api.mjs` at the local function in your working copy.
-- The catalogue follows Enka's documented static metadata. No exact game patch is advertised. Icons are fetched from Enka on demand. The branded PNG card includes build information using local canvas drawing and omits third-party artwork.
+- The catalogue follows Enka's documented static metadata. No exact game patch is advertised. Icons are fetched from Enka on demand. Personal build cards use the stored showcase and official Enka-hosted artwork. The 2400-pixel-wide PNG renders locally and includes artwork when cross-origin export is available.
 
 ## Supabase deployment
 

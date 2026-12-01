@@ -171,11 +171,6 @@ dialog p { margin-block: 10px; }
 .icon-list li { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
 .icon-list strong { margin-left: auto; }
 .constellations { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); font-size: .875rem; }
-.showcase-dialog { width: min(520px, calc(100% - 32px)); }
-.compact-card { padding: .85rem; margin-block: 1.8rem .75rem; border: 1px solid var(--line); background: var(--raised); border-radius: 10px; }
-.compact-card h2 { font-size: 1.65rem; }
-.card-portrait { float: right; width: 5rem; height: 5rem; object-fit: contain; margin-left: .5rem; }
-.compact-card .facts { clear: both; margin-bottom: 0; }
 .character-card .character-art { object-fit: contain; background: var(--raised); padding: .5rem; }
 .character-card .character-art.image-placeholder { padding: 0; }
 
@@ -254,3 +249,87 @@ dialog p { margin-block: 10px; }
 #ownership-count, .privacy-badge { border: 1px solid #5b4770; border-radius: 6px; padding: .12rem .4rem; background: var(--dim-accent); color: var(--accent); font-size: .79rem; }
 #verified-accounts:empty { display: none; }
 [data-account-panel="link"] .account-privacy { border-top: 0; padding-top: 0; }
+
+.build-switcher { display: flex; align-items: flex-start; justify-content: space-between; gap: .85rem; margin-bottom: .85rem; }
+.character-selector { order: 0; min-width: 0; display: flex; flex: 1 1 auto; gap: .5rem; overflow-x: auto; padding: 3px 4px 8px; scrollbar-width: thin; }
+.portrait-choice { display: grid; justify-items: center; flex: 0 0 64px; min-width: 0; padding: .18rem 0; text-align: center; color: var(--muted); font-size: .72rem; }
+.portrait-choice > span:last-child { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.selector-image { width: 43px; height: 43px; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); object-fit: cover; margin-bottom: .25rem; }
+.portrait-choice[aria-current] { color: var(--text); font-weight: 720; }
+.portrait-choice:is(:hover, [aria-current]) .selector-image { border-color: var(--accent); background: var(--dim-accent); }
+.build-view-switch { display: flex; gap: .25rem; flex-shrink: 0; padding: .22rem; border-radius: 10px; background: var(--surface); }
+.build-view-switch .button { min-height: 36px; border-color: transparent; padding: .3rem .6rem; }
+.build-view-switch button[aria-pressed="true"] { color: var(--text); background: var(--dim-accent); border-color: #79618f; }
+.personal-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .74fr) minmax(0, 1.28fr);
+  border-radius: 14px;
+  overflow: hidden;
+  color: #f5effa;
+  border: 1px solid #ffffff20;
+  background: linear-gradient(119deg, var(--card-shade), #191421 55%, #110f17 100%);
+}
+.card-character { min-height: 510px; position: relative; display: flex; align-items: flex-end; isolation: isolate; overflow: hidden; }
+.card-character::after { content: ''; pointer-events: none; position: absolute; z-index: -1; inset: 30% 0 0; background: linear-gradient(180deg, #12101a00 10%, #14101de5 65%, #15111d 100%); }
+.card-splash { position: absolute; z-index: -2; inset: 9px -16%; width: 132%; height: 80%; object-fit: contain; object-position: center 26%; filter: drop-shadow(0 13px 15px #100a195c); }
+.card-brand { position: absolute; top: .8rem; left: .85rem; display: flex; align-items: center; gap: .45rem; color: var(--card-accent); font-weight: 800; font-size: .9rem; }
+.card-character-info { min-width: 0; padding: .9rem; }
+.card-element { color: var(--card-accent); font-size: .78rem; font-weight: 760; }
+.card-character h2 { font-size: clamp(1.65rem, 3.1vw, 2.8rem); margin-block: .2rem .35rem; line-height: .98; overflow-wrap: anywhere; }
+.card-vitals, .card-constellations, .card-talents { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .5rem; }
+.card-vitals span { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .38rem; border-radius: 6px; background: #ffffff10; font-size: .83rem; font-weight: 670; }
+.card-heart svg { width: 13px; height: 13px; color: var(--accent); }
+.card-vitals .friendship-max { color: #e2c9ff; background: #573d72; }
+.card-skill { display: inline-flex; align-items: center; gap: .2rem; padding: .2rem; background: #ffffff0b; border-radius: 6px; font-size: .72rem; }
+.card-locked { opacity: .43; }
+.card-icon { width: 22px; height: 22px; object-fit: contain; }
+.card-loadout, .card-equipment { min-width: 0; padding: .8rem; border-left: 1px solid #ffffff12; }
+.personal-card h3 { margin: 0; color: var(--card-accent); font-size: .77rem; text-transform: uppercase; letter-spacing: .035em; }
+.card-weapon { display: flex; gap: .42rem; align-items: center; margin: .35rem 0 .6rem; }
+.card-weapon strong { font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.card-weapon-icon { width: 51px; height: 51px; flex: 0 0 51px; object-fit: contain; border-radius: 7px; background: #ffffff0c; }
+.card-weapon p, .card-unavailable { color: var(--muted); font-size: .78rem; }
+.card-stats { margin: .35rem 0 .7rem; }
+.card-stats > div, .card-substats > div { display: flex; justify-content: space-between; gap: .3rem; min-width: 0; }
+.card-stats > div { line-height: 1.2; padding: .23rem 0; border-bottom: 1px solid #ffffff0c; }
+.card-stats dt, .card-substats dt { color: #c1b6ca; font-size: .76rem; overflow-wrap: anywhere; }
+.card-stats dd, .card-substats dd { margin: 0; color: #f5effa; font-weight: 650; font-size: .76rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.card-sets { padding: 0; list-style: none; margin: .34rem 0 0; font-size: .77rem; color: #d3cad9; }
+.card-sets li { margin-bottom: .15rem; overflow-wrap: anywhere; }
+.card-equipment-heading { display: flex; justify-content: space-between; gap: .4rem; align-items: baseline; margin-bottom: .35rem; }
+.card-equipment-heading > span { color: var(--muted); font-size: .76rem; white-space: nowrap; }
+.card-equipment-heading strong { color: var(--card-accent); font-size: 1rem; }
+.card-artifact { min-height: 68px; display: flex; align-items: flex-start; gap: .42rem; padding: .38rem; background: #ffffff09; border-radius: 7px; margin-bottom: .3rem; }
+.card-artifact:last-child { margin-bottom: 0; }
+.card-artifact-icon { flex: 0 0 40px; width: 40px; height: 43px; object-fit: contain; align-self: center; }
+.card-artifact-body { flex: 1; min-width: 0; }
+.card-artifact-top, .card-artifact-main { display: flex; gap: .35rem; justify-content: space-between; align-items: baseline; }
+.card-artifact-top strong { font-size: .77rem; overflow-wrap: anywhere; line-height: 1.13; }
+.card-artifact-cv { color: var(--card-accent); white-space: nowrap; font-size: .69rem; font-weight: 680; }
+.card-artifact-main { margin: .2rem 0; font-size: .73rem; font-weight: 620; }
+.card-artifact-meta { white-space: nowrap; color: #e5dfeb; }
+.card-rarity { color: #efce83; letter-spacing: .025em; }
+.card-substats { display: grid; gap: .13rem .38rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .25rem 0 0; }
+.card-substats :is(dt,dd) { font-size: .75rem; line-height: 1.15; }
+.personal-card-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: .55rem; padding: .45rem .8rem; border-top: 1px solid #ffffff15; color: #c1b6ca; font-size: .72rem; overflow-wrap: anywhere; }
+.card-actions { margin-top: .85rem; }
+@media (max-width: 970px) and (min-width: 741px) {
+  .card-character { min-height: 480px; }
+  .card-artifact-icon { flex-basis: 30px; width: 30px; height: 34px; }
+  .card-artifact-cv { font-size: .65rem; }
+}
+@media (max-width: 740px) {
+  .build-switcher { flex-direction: column; align-items: stretch; gap: .4rem; }
+  .build-view-switch { justify-content: center; }
+  .personal-card { grid-template-columns: minmax(0, 1fr); }
+  .card-character { min-height: 350px; }
+  .card-splash { inset: 8px -5%; width: 110%; height: 84%; }
+  .card-character h2 { font-size: clamp(1.9rem, 7vw, 2.65rem); }
+  .card-loadout, .card-equipment { border-left: 0; border-top: 1px solid #ffffff12; }
+  .card-stats :is(dt,dd), .card-artifact-top strong { font-size: .82rem; }
+}
+@media (max-width: 380px) {
+  .card-artifact-icon { flex-basis: 30px; width: 30px; height: 34px; }
+  .card-artifact-cv { font-size: .65rem; }
+  .card-artifact-meta { font-size: .67rem; }
+}
