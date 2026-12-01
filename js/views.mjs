@@ -12,6 +12,7 @@ const search = (label, placeholder) => `<label class="input-wrap">${icon('search
 const select = (name, label, options) => `<label class="select-label"><span>${label}</span><select name="${name}">${Object.entries(options).map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}</select></label>`;
 
 function image(source, className) {
+  if (/^https:\/\/enka\.network\/ui\/UI_[A-Za-z0-9_]+\.png$/.test(source ?? '')) return `<img class="${className}" src="${escapeText(source)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   // Art from future public records must be staged as relative assets.
   return /^assets\/[\w./-]+\.(?:png|webp|jpe?g|avif)$/i.test(source ?? '') && !source.includes('..')
     ? `<img class="${className}" src="${escapeText(source)}" alt="" loading="lazy">`
@@ -163,11 +164,11 @@ const artifactSlots = ['Flower', 'Plume', 'Sands', 'Goblet', 'Circlet'];
 export function build(build) {
   const total = buildCV(build);
   return `<a class="back" href="#characters">All characters</a>
-    ${heading(build ? escapeText(build.name) : 'Character build unavailable', build ? 'Character build' : 'Build details will appear when this build is publicly indexed.')}
+    ${heading(build ? escapeText(build.name) : 'Character build unavailable', build ? 'Character build showcase' : 'Build details will appear when this build is publicly indexed.')}
     <div class="detail-grid">
       <section class="panel details">${image(build?.artwork, 'character-art')}
-        ${facts([['Level', build?.level], ['Constellations', build?.constellations], ['Weapon', build?.weapon]])}
-        <h2>Talents</h2>${facts(build?.talents ?? [['Normal attack'], ['Elemental skill'], ['Elemental burst']])}
+        ${facts([['Level', build?.level], ['Constellations', build?.constellations], ['Weapon', typeof build?.weapon === 'object' ? build.weapon.name : build?.weapon], ['Refinement', build?.weapon?.refinement], ['Weapon level', build?.weapon?.level]])}
+        ${build?.weapon?.icon ? image(build.weapon.icon, 'avatar') : ''}<h2>Talents</h2>${facts(build?.talents ?? [['Normal attack'], ['Elemental skill'], ['Elemental burst']])}
       </section>
       <section class="panel details">
         <h2>Character statistics</h2>${facts(build?.stats ?? [['Max HP'], ['ATK'], ['DEF'], ['Elemental Mastery'], ['Energy Recharge'], ['CRIT Rate'], ['CRIT DMG']])}
@@ -177,8 +178,8 @@ export function build(build) {
     <section class="artifact-section"><h2>Artifacts · ${total === null ? '—' : total.toFixed(1)} Total CV</h2><p>CRIT Rate × 2 + CRIT DMG from artifact substats only.</p><div class="artifact-grid">${artifactSlots.map(slot => {
       const artifact = build?.artifacts?.[slot];
       return `<article class="panel details"><h3>${slot}</h3>
-        ${artifact ? `<strong>${escapeText(artifact.name)}</strong>` : ''}
-        ${facts([['Main stat', artifact?.mainStat], ['Crit Value', artifactCV(artifact)], ['Rating', artifactRating(artifactCV(artifact))]])}
+        ${artifact ? `${image(artifact.icon, 'avatar')}<strong>${escapeText(artifact.name)}</strong>` : ''}
+        ${facts([['Level', artifact?.level], ['Main stat', artifact?.mainStat], ['Crit Value', artifactCV(artifact)], ['Rating', artifactRating(artifactCV(artifact))]])}
         <h4>Substats</h4>${artifact?.substats?.length ? facts(artifact.substats) : '<p>—</p>'}
       </article>`;
     }).join('')}</div></section>`;
