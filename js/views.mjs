@@ -173,8 +173,8 @@ function endgame(stats = {}) {
   const difficulty = stygian?.difficulty;
   const medal = stygianModes[difficulty] ? difficulty : null;
   const cards = [
-    ['Spiral Abyss', 'https://enka.network/img/abyss.png', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
-    ['Imaginarium Theater', 'https://enka.network/ui/UI_Icon_Tower_Star1.png', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stars', theater?.stars]]],
+    ['Spiral Abyss', 'assets/icons/profile/Icon_Profile_Spiral_Abyss.webp', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
+    ['Imaginarium Theater', 'assets/icons/profile/Icon_Profile_Imaginarium_Theater.webp', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stellas (Star Challenges)', theater?.stars]]],
     ['Stygian Onslaught', medal ? `https://enka.network/ui/UI_LeyLineChallenge_Medal_${medal}.png` : 'assets/icons/profile/Icon_Profile_Stygian_Onslaught.webp', [
       ['Difficulty', difficulty == null ? null : stygianModes[difficulty] ?? `Tier ${difficulty}`], ['Completion time', time],
     ]],
