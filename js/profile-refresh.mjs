@@ -27,7 +27,7 @@ export function connectProfileRefresh(form, player, updated) {
     uid.disabled = !needsUid;
     uid.required = needsUid;
     button.disabled = busy || seconds > 0;
-    button.textContent = busy ? 'Refreshing…' : seconds ? `Refresh available in ${countdown(seconds)}` : 'Refresh Profile';
+    button.textContent = busy ? 'Refreshing…' : seconds ? `Refresh · ${countdown(seconds)}` : 'Refresh';
   }
 
   if (needsUid) status.textContent = 'Enter the matching Genshin UID once to enable refresh for this older profile.';
