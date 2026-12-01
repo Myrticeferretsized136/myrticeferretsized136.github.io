@@ -190,20 +190,22 @@ function endgame(stats = {}) {
 
 export function profile(player) {
   const title = player ? escapeText(player.name) : 'Player profile unavailable';
-  return `<a class="back" href="#players">All players</a>${heading(title, player ? `${regionLabel(player.region)} server profile` : 'This profile is unavailable in the public directory.')}
+  return `<a class="back" href="#players">All players</a>${player ? '' : heading(title, 'This profile is unavailable in the public directory.')}
     <section class="panel details">
       ${player?.verified ? '<p class="verified-label">Verified showcase owner</p>' : ''}
       ${player?.namecard ? image(player.namecard, 'namecard') : ''}
-      <div class="detail-intro">${image(player?.avatar, 'avatar')}
-        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Max Friendship', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt)]])}
-      </div>
+      <div class="uid-profile-header">
+      <div class="uid-profile-identity">${image(player?.avatar, 'avatar')}<div><h1>${title}</h1><p>${escapeText(regionLabel(player?.region))} · ${publicUid(player?.uidLastFour)}</p></div></div>
       ${player ? `<form class="filters uid-form" id="profile-refresh">
         <label class="input-wrap" data-legacy-uid hidden>${icon('search')}<span class="sr-only">Genshin UID</span>
           <input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" placeholder="Genshin UID">
         </label>
-        <button type="submit" class="button primary" id="refresh-profile">Refresh Profile</button>
+        <button type="submit" class="button primary" id="refresh-profile">Refresh</button>
         <p class="form-status" role="status"></p>
       </form>` : ''}
+      </div>
+      <div class="uid-profile-stats">${[['Adventure Rank',player?.rank,'◇'],['World Level',player?.stats?.worldLevel,'◎'],['Achievements',player?.stats?.achievements,'★'],['Max Friendship',player?.stats?.maxFriendship,'♡']].map(([label,value,symbol])=>`<div><span class="uid-stat-icon" aria-hidden="true">${symbol}</span><strong>${escapeText(value == null ? '—' : new Intl.NumberFormat('en-GB').format(value))}</strong><span>${label}</span></div>`).join('')}</div>
+      <div class="uid-profile-times"><span>Last updated: ${escapeText(timestamp(player?.updatedAt))}</span><span>Next refresh: ${escapeText(timestamp(player?.nextRefreshAt))}</span></div>
       ${player ? endgame(player.stats) : ''}
       <h2>Character showcase</h2>
       ${player?.showcase?.length ? `<div id="profile-builds"><nav class="character-selector" aria-label="Showcase characters">${characterSelector(player.showcase, player.showcase[0])}</nav><div id="profile-build-content"></div></div>`
