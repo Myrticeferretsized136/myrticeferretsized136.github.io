@@ -175,7 +175,7 @@ function endgame(stats = {}) {
   const cards = [
     ['Spiral Abyss', 'assets/icons/profile/Icon_Profile_Spiral_Abyss.webp', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
     ['Imaginarium Theater', 'assets/icons/profile/Icon_Profile_Imaginarium_Theater.webp', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stellas (Star Challenges)', theater?.stars]]],
-    ['Stygian Onslaught', medal ? `https://enka.network/ui/UI_LeyLineChallenge_Medal_${medal}.png` : 'assets/icons/profile/Icon_Profile_Stygian_Onslaught.webp', [
+    ['Stygian Onslaught', 'assets/icons/profile/Icon_Profile_Stygian_Onslaught.webp', [
       ['Difficulty', difficulty == null ? null : stygianModes[difficulty] ?? `Tier ${difficulty}`], ['Completion time', time],
     ]],
   ];
@@ -183,7 +183,7 @@ function endgame(stats = {}) {
     <h2 id="endgame-title">Endgame</h2>
     <div class="endgame-grid">${cards.map(([name, artwork, values]) => `<article class="endgame-card">
       <h3><img class="endgame-icon" data-fallback src="${artwork}" loading="lazy" alt="" referrerpolicy="no-referrer"> ${name}</h3>
-      ${facts(values)}
+      ${name === 'Stygian Onslaught' && medal ? `<dl class="facts">${values.map(([label,value]) => `<div><dt>${escapeText(label)}</dt><dd>${label === 'Difficulty' ? `<span class="endgame-rank"><img src="https://enka.network/ui/UI_LeyLineChallenge_Medal_${medal}.png" alt="" width="24" height="24" referrerpolicy="no-referrer">${escapeText(value)}</span>` : escapeText(value)}</dd></div>`).join('')}</dl>` : facts(values)}
     </article>`).join('')}</div>
   </section>`;
 }
