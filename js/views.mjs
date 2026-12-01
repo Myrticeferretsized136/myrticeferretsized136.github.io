@@ -1,3 +1,4 @@
+import { artifactCV, artifactRating, buildCV, rankBuilds } from './cv.mjs';
 import { data, isPublicId, publicUid, release, searchPlayers } from './data.mjs';
 import { icon } from './icons.mjs';
 
@@ -160,6 +161,7 @@ export function characterDetail(character) {
 const artifactSlots = ['Flower', 'Plume', 'Sands', 'Goblet', 'Circlet'];
 
 export function build(build) {
+  const total = buildCV(build);
   return `<a class="back" href="#characters">All characters</a>
     ${heading(build ? escapeText(build.name) : 'Character build unavailable', build ? 'Character build' : 'Build details will appear when this build is publicly indexed.')}
     <div class="detail-grid">
@@ -172,11 +174,11 @@ export function build(build) {
         <h2>Artifact set bonuses</h2>${build?.setBonuses?.length ? `<ul>${build.setBonuses.map(bonus => `<li>${escapeText(bonus)}</li>`).join('')}</ul>` : '<p>No set bonuses available.</p>'}
       </section>
     </div>
-    <section class="artifact-section"><h2>Artifacts</h2><div class="artifact-grid">${artifactSlots.map(slot => {
+    <section class="artifact-section"><h2>Artifacts · ${total === null ? '—' : total.toFixed(1)} Total CV</h2><p>CRIT Rate × 2 + CRIT DMG from artifact substats only.</p><div class="artifact-grid">${artifactSlots.map(slot => {
       const artifact = build?.artifacts?.[slot];
       return `<article class="panel details"><h3>${slot}</h3>
         ${artifact ? `<strong>${escapeText(artifact.name)}</strong>` : ''}
-        ${facts([['Main stat', artifact?.mainStat], ['Crit Value', artifact?.critValue]])}
+        ${facts([['Main stat', artifact?.mainStat], ['Crit Value', artifactCV(artifact)], ['Rating', artifactRating(artifactCV(artifact))]])}
         <h4>Substats</h4>${artifact?.substats?.length ? facts(artifact.substats) : '<p>—</p>'}
       </article>`;
     }).join('')}</div></section>`;
@@ -202,4 +204,18 @@ export function about() {
       <p>Genshin Impact and its game content belong to <a href="https://www.hoyoverse.com/">HoYoverse</a>. <a href="https://enka.network/">Enka Network</a> is the planned provider for public showcase data.</p>
       <p>Leyra has no affiliation with HoYoverse.</p>
     </section>`;
+}
+
+export function leaderboards() {
+  const builds = data.players().flatMap(player => (player.showcase ?? []).map(entry => data.build(entry.id)).filter(Boolean).map(build => ({...build, playerName: player.name})));
+  const groups = new Map();
+  for (const build of builds) {
+    const key = build.characterId ?? build.name;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(build);
+  }
+  return heading('Leaderboards', 'Character rankings by total artifact Crit Value. Only complete five-artifact builds qualify.') + ([...groups].map(([key, entries]) => {
+    const rows = rankBuilds(entries);
+    return '<section class="panel details"><h2>'+escapeText(entries[0].name)+'</h2><div class="table-wrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Artifact CV</th></tr></thead><tbody>'+rows.map(({build,cv,rank})=>'<tr><td>'+rank+'</td><td><a href="'+url('builds',build.id)+'">'+escapeText(build.playerName)+'</a></td><td>'+cv.toFixed(1)+'</td></tr>').join('')+'</tbody></table></div></section>';
+  }).join('') || '<section class="panel">'+empty('builds','No ranked builds yet','Rankings will appear once public builds are imported.')+'</section>');
 }
