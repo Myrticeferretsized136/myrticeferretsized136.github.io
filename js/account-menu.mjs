@@ -1,16 +1,11 @@
-import { connectPrivacy } from './account-privacy.mjs';
-import { api } from './api.mjs?v=20261201.3';
+import { connectPrivacy } from './account-privacy.mjs?v=20261201.7';
 import { icon } from './icons.mjs?v=20261201.2';
 
 const titles = {
   profile: 'My Profile',
-  link: 'Link / Manage Genshin UID',
+  link: 'Manage Genshin Accounts',
   refresh: 'Refresh Showcase',
   settings: 'Settings',
-};
-const linkedId = user => {
-  const id = user?.user_metadata?.leyra_showcase_id;
-  return typeof id === 'string' && /^p-[a-f0-9]{32}$/.test(id) ? id : null;
 };
 const profileLink = id => `#players/${id}`;
 
@@ -36,12 +31,10 @@ export function connectAccountMenu({ update, signOut, privacyRequest, reauthenti
   const menu = nav.querySelector('#account-menu');
   const dialog = document.querySelector('#account');
   const status = dialog.querySelector('#account-action-status');
-  const linkForm = dialog.querySelector('#account-link');
   const settings = dialog.querySelector('#account-settings');
   const logout = menu.querySelector('#account-sign-out');
-  const profileShortcut = dialog.querySelector('#account-linked-link');
   let user;
-  let section;
+  let panelVersion = 0;
   const privacy = connectPrivacy(dialog, { privacyRequest, reauthenticate, accountDeleted, currentUser: () => user?.id });
   let busy = false;
 
@@ -51,36 +44,40 @@ export function connectAccountMenu({ update, signOut, privacyRequest, reauthenti
     if (restoreFocus && user) toggle.focus();
   }
 
-  function renderDetails() {
-    const id = linkedId(user);
-    dialog.querySelector('#account-linked').hidden = !id;
-    if (id) profileShortcut.href = profileLink(id);
-    else profileShortcut.removeAttribute('href');
-    dialog.querySelector('#account-refresh-link').hidden = Boolean(id);
-    dialog.querySelector('#account-refresh-description').textContent =
-      'Link a public showcase before refreshing it from your account.';
-  }
-
-  function show(view) {
+  async function show(view) {
     if (!user || busy) return;
-    const id = linkedId(user);
-    if ((view === 'profile' || view === 'refresh') && id) {
-      setOpen(false, true);
-      if (view === 'refresh') window.dispatchEvent(new CustomEvent('leyra:open-refresh', { detail: id }));
-      else location.hash = profileLink(id);
-      return;
-    }
+    const owner = user.id;
+    const version = ++panelVersion;
     setOpen(false, true);
-    section = view;
     dialog.querySelector('#account-title').textContent = titles[view];
     for (const panel of dialog.querySelectorAll('[data-account-panel]')) {
       panel.hidden = panel.dataset.accountPanel !== view;
     }
     settings.elements.headerName.checked = user.user_metadata?.leyra_show_header_name === true;
     status.textContent = '';
-    renderDetails();
     if (!dialog.open) dialog.showModal();
-    if (view === 'link') void privacy.loadOwnership();
+    if (view === 'link') {
+      void privacy.loadOwnership();
+    } else if (view === 'profile' || view === 'refresh') {
+      const current = () => user?.id === owner && version === panelVersion && dialog.open;
+      status.textContent = 'Checking your verified accounts…';
+      try {
+        const { owned } = await privacyRequest('state', {}, owner);
+        if (!current()) return;
+        const primary = owned.find(entry => entry.primary && entry.published);
+        if (primary) {
+          dialog.close();
+          if (view === 'refresh') window.dispatchEvent(new CustomEvent('leyra:open-refresh', { detail: primary.id }));
+          else location.hash = profileLink(primary.id);
+        } else {
+          status.textContent = '';
+          dialog.querySelector('#account-refresh-description').textContent =
+            'Choose a verified primary account with a public showcase to refresh it from your account.';
+        }
+      } catch (error) {
+        if (current()) status.textContent = error.message;
+      }
+    }
   }
 
   async function run(control, operation) {
@@ -116,35 +113,11 @@ export function connectAccountMenu({ update, signOut, privacyRequest, reauthenti
   for (const link of document.querySelectorAll('[data-account-view]')) {
     link.addEventListener('click', () => show(link.dataset.accountView));
   }
-  profileShortcut.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    linkForm.reset();
+    panelVersion++;
     if (user) toggle.focus();
   });
 
-  linkForm.addEventListener('submit', event => {
-    event.preventDefault();
-    const uid = linkForm.elements.uid.value.trim();
-    const owner = user?.id;
-    void run(linkForm.querySelector('button'), async current => {
-      status.textContent = 'Looking up the public showcase…';
-      const result = await api('import', { uid });
-      if (!current()) return;
-      if (!/^p-[a-f0-9]{32}$/.test(result.id)) throw new Error('Leyra could not link that showcase.');
-      await update({ leyra_showcase_id: result.id }, owner);
-      if (!current()) return;
-      linkForm.reset();
-      status.textContent = 'Showcase link saved.';
-    });
-  });
-  const unlink = dialog.querySelector('#account-unlink');
-  unlink.addEventListener('click', () => {
-    const owner = user?.id;
-    void run(unlink, async current => {
-      await update({ leyra_showcase_id: null }, owner);
-      if (current()) status.textContent = 'Showcase link removed.';
-    });
-  });
   settings.addEventListener('submit', event => {
     event.preventDefault();
     const owner = user?.id;
@@ -176,6 +149,5 @@ export function connectAccountMenu({ update, signOut, privacyRequest, reauthenti
     name.hidden = user.user_metadata?.leyra_show_header_name !== true;
     dialog.querySelector('#account-profile-name').textContent = `Signed in as ${identity.name} on Discord.`;
     for (const avatar of nav.querySelectorAll('[data-account-avatar]')) renderAvatar(avatar, identity.avatar);
-    if (dialog.open && section) renderDetails();
   };
 }

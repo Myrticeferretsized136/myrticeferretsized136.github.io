@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#100e16">
   <title>Leyra · Beyond your build.</title>
   <link rel="icon" href="assets/leyra.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/leyra.css?v=20261201.6">
-  <script type="module" src="js/app.mjs?v=20261201.6"></script>
+  <link rel="stylesheet" href="assets/leyra.css?v=20261201.7">
+  <script type="module" src="js/app.mjs?v=20261201.7"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -32,7 +32,7 @@
           <div class="account-identity"><span class="account-avatar" data-account-avatar aria-hidden="true"></span><strong id="account-menu-name"></strong></div>
           <ul class="account-list">
             <li><button type="button" data-account-view="profile">My Profile</button></li>
-            <li><button type="button" data-account-view="link">Link / Manage Genshin UID</button></li>
+            <li><button type="button" data-account-view="link">Manage Genshin Accounts</button></li>
             <li><button type="button" data-account-view="refresh">Refresh Showcase</button></li>
             <li><button type="button" data-account-view="settings">Settings</button></li>
             <li><button type="button" id="account-sign-out">Sign Out</button></li>
@@ -58,39 +58,31 @@
     <h2 id="account-title">Discord account</h2>
     <div data-account-panel="profile" hidden>
       <p id="account-profile-name"></p>
-      <p>Link a public Genshin showcase to open it from My Profile.</p>
-      <button type="button" class="button" data-account-view="link">Link / Manage Genshin UID</button>
+      <p>Choose a verified primary account with a public showcase to open it from My Profile.</p>
+      <button type="button" class="button" data-account-view="link">Manage Genshin Accounts</button>
     </div>
     <div data-account-panel="link" hidden>
-      <p>Save a shortcut to a public showcase. Linking here does not verify game-account ownership.</p>
-      <form class="account-form" id="account-link">
-        <label>Genshin UID<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
-        <button type="submit" class="button primary">Save showcase link</button>
-      </form>
-      <div id="account-linked" hidden><a id="account-linked-link">Open linked showcase</a><button type="button" class="button" id="account-unlink">Remove link</button></div>
       <section class="account-privacy" aria-labelledby="ownership-title">
-        <h3 id="ownership-title">Verified Genshin accounts</h3>
-        <p>Verify ownership with a temporary code in your in-game signature.</p>
+        <div class="ownership-heading"><h3 id="ownership-title">Verified accounts</h3><span id="ownership-count" aria-label="Verified account count">0/5</span></div>
+        <p id="ownership-empty">No verified accounts yet.</p>
+        <ul id="verified-accounts"></ul>
         <form class="account-form" id="ownership-form">
-          <label>Genshin UID for verification<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
+          <p id="ownership-instructions">Add a Genshin UID and verify it with a temporary code in your in-game signature.</p>
+          <label>Genshin UID<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
           <div class="privacy-actions">
             <button type="submit" class="button" value="challenge">Get verification code</button>
             <button type="submit" class="button primary" value="verify" hidden>Verify signature</button>
+            <button type="submit" class="button primary" value="restore" hidden>Restore public showcase</button>
+            <button type="button" class="button" id="cancel-restore" hidden>Cancel restore</button>
           </div>
           <p id="ownership-proof" hidden></p>
-        </form>
-        <ul id="verified-accounts"></ul>
-        <form class="account-form" id="restore-showcase" hidden>
-          <p>Restore the public showcase with a fresh Enka import.</p>
-          <label>Genshin UID to restore<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
-          <button type="submit" class="button primary">Restore public showcase</button>
         </form>
         <p id="ownership-status" role="status"></p>
       </section>
     </div>
     <div data-account-panel="refresh" hidden>
       <p id="account-refresh-description"></p>
-      <button type="button" class="button" id="account-refresh-link" data-account-view="link" hidden>Link a showcase</button>
+      <button type="button" class="button" id="account-refresh-link" data-account-view="link" >Manage Genshin Accounts</button>
     </div>
     <div data-account-panel="settings" hidden>
       <form class="account-form" id="account-settings">

@@ -1,5 +1,5 @@
-import { api } from './api.mjs?v=20261201.6';
-import { connectAccountMenu } from './account-menu.mjs?v=20261201.6';
+import { api } from './api.mjs?v=20261201.7';
+import { connectAccountMenu } from './account-menu.mjs?v=20261201.7';
 import { icon } from './icons.mjs';
 
 const project = 'https://rtofktdkjdblvwozdwil.supabase.co';

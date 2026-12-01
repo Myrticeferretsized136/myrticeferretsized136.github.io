@@ -248,3 +248,9 @@ dialog p { margin-block: 10px; }
 #verified-accounts small { color: var(--muted); }
 .verified-label { color: var(--accent); font-weight: 650; margin-bottom: .6rem; }
 #account-deletion { margin-top: .5rem; }
+
+.ownership-heading, .privacy-badges { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.ownership-heading { justify-content: space-between; }
+#ownership-count, .privacy-badge { border: 1px solid #5b4770; border-radius: 6px; padding: .12rem .4rem; background: var(--dim-accent); color: var(--accent); font-size: .79rem; }
+#verified-accounts:empty { display: none; }
+[data-account-panel="link"] .account-privacy { border-top: 0; padding-top: 0; }

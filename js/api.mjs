@@ -1,6 +1,7 @@
 const endpoint = 'https://rtofktdkjdblvwozdwil.supabase.co/functions/v1/leyra';
 
 const messages = {
+  account_limit: 'You can link up to five verified Genshin accounts.',
   authentication_required: 'Sign in with Discord to continue.',
   recent_auth_required: 'Sign in again with Discord before deleting your account.',
   ownership_required: 'This action requires verified showcase ownership.',

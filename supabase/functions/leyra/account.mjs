@@ -4,7 +4,7 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const profileId = /^p-[a-f0-9]{32}$/;
 const statusCodes = {
   authentication_required: 401, recent_auth_required: 403, ownership_required: 403,
-  already_verified: 409, proof_not_found: 409, deletion_pending: 409, invalid_request: 400,
+  already_verified: 409, account_limit: 409, proof_not_found: 409, deletion_pending: 409, invalid_request: 400,
 };
 
 async function accountIdentity(request, project, serviceKey) {
@@ -92,6 +92,7 @@ export async function accountRequest(request, body, services) {
     if (!removed) return failure('ownership_required', 403);
     return restore({ ...identity, p_removed_at: removed.removedAt }, accountKey);
   }
+  if (action === 'primary') return result(await change(action, { p_id: body.id }));
   if ((action === 'unlink' || action === 'remove') && body.confirm === true) {
     return result(await change(action, { p_id: body.id }));
   }
