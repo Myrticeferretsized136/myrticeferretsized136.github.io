@@ -10,7 +10,7 @@ import { isPublicId } from './data.mjs?v=20261201.9';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 import { downloadCard } from './card.mjs?v=20261201.13';
-import * as views from './views.mjs?v=20261201.13';
+import * as views from './views.mjs?v=20261201.16';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
@@ -196,6 +196,35 @@ function connectImport(form, isCurrent) {
 }
 
 function connectProfile(player, isCurrent) {
+  const panel = content.querySelector('#profile-builds');
+  if (panel && player.showcase?.length) {
+    const target = panel.querySelector('#profile-build-content');
+    const selector = panel.querySelector('nav');
+    let selection = 0;
+    const select = async id => {
+      const token = ++selection;
+      const current = () => isCurrent() && token === selection;
+      disconnectTooltips?.(); disconnectTooltips = undefined;
+      selector.innerHTML = characterSelector(player.showcase, { id });
+      target.innerHTML = views.status('Loading build…');
+      try {
+        const build = await loadBuild(id);
+        if (!current()) return;
+        target.innerHTML = views.build(build, cardSettings, buildView, true);
+        if (build) connectBuild(build, current, true);
+      } catch (error) {
+        if (current()) target.innerHTML = views.status(error.message);
+      }
+    };
+    selector.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const id = routeKey(link.hash.split('/')[1]);
+      if (id) void select(id);
+    });
+    void select(player.showcase[0].id);
+  }
   disconnectRefresh = connectProfileRefresh(content.querySelector('#profile-refresh'), player, async () => {
     clearShowcase(player.id);
     await route();
@@ -231,7 +260,7 @@ function connectLeaderboard(character, isCurrent) {
   });
 }
 
-function connectBuild(build, isCurrent) {
+function connectBuild(build, isCurrent, embedded = false) {
   disconnectTooltips = connectTooltips(content);
   const card = content.querySelector('#build-card-view');
   const detail = content.querySelector('#build-detailed-view');
@@ -268,13 +297,13 @@ function connectBuild(build, isCurrent) {
   });
   content.querySelector('#share-build').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(new URL('#builds/' + encodeURIComponent(build.id), location.href).href);
       status.textContent = 'Build link copied.';
     } catch {
-      status.textContent = 'Copy the build link from your address bar.';
+      status.textContent = 'Unable to copy the build link.';
     }
   });
-  if (build.playerId) {
+  if (!embedded && build.playerId) {
     void loadShowcase(build).then(showcase => {
       if (isCurrent() && showcase.length) content.querySelector('#build-characters').innerHTML = characterSelector(showcase, build);
     }).catch(() => {});
