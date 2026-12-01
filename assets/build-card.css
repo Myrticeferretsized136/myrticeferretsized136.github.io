@@ -161,3 +161,8 @@
 .card-substats :is(dt,dd) { font-size: 1.04cqw; }
 .card-equipment-heading strong { font-size: 1.6cqw; }
 }
+
+.card-footer-brand { display:inline-flex; align-items:center; gap:.3em; font-weight:700; color:#d5c1ff; white-space:nowrap; }
+.card-footer-brand img { width:1.3em; height:1.3em; object-fit:contain; }
+.personal-card-foot { gap:.6em; }
+.personal-card-foot > span:nth-child(2) { margin-left:auto; }
