@@ -1,6 +1,5 @@
 import { artifactCV, artifactRating, buildCV, slots } from './cv.mjs';
 import { publicUid } from './data.mjs?v=20261201.5';
-import { friendshipLevel } from './friendship.mjs';
 import { gameAsset, isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.9';
 
@@ -30,9 +29,8 @@ export function portraitSources(build) {
 
 export function personalCardData(build, settings = {}) {
   const [accent, shade, base] = Object.hasOwn(themes, build.element) ? themes[build.element] : ['#eadbff', '#67508c', '#302041'];
-  const friendship = friendshipLevel(build.friendship);
   return {
-    ...build, accent, shade, base, friendship, maskedUid: settings.showUid === false ? null : publicUid(build.uidLastFour),
+    ...build, accent, shade, base, maskedUid: settings.showUid === false ? null : publicUid(build.uidLastFour),
     displayName: settings.showName === false ? null : build.playerName,
     total: buildCV(build),
     incomplete: Object.values(build.artifacts ?? {}).some(piece => piece && (!piece.mainStat || !Array.isArray(piece.substats))),
@@ -104,10 +102,11 @@ export function personalCard(build, settings) {
         `${asset(artifact.icon, 'card-artifact-icon')}
         <div class="card-artifact-body">
           <div class="card-artifact-top"><strong title="${cardText(artifact.name)}">${cardText(artifact.name)}</strong>
-            ${cv === null ? '' : `<span class="card-artifact-cv" data-rating="${cardText(rating)}" title="CV-based rating">${cv.toFixed(1)} CV · ${rating}</span>`}</div>
+            </div>
           <div class="card-artifact-main"><span>${cardText(artifact.mainStat ?? 'Main stat unavailable')}</span>
             <span class="card-artifact-meta">${stars(artifact.rarity)}${artifact.level != null ? ` <span>+${cardText(artifact.level)}</span>` : ''}</span></div>
-          ${artifact.substats?.length ? statList(artifact.substats, 'card-substats') : ''}</div>`
+          ${artifact.substats?.length ? statList(artifact.substats, 'card-substats') : ''}
+          ${cv === null ? '' : `<span class="card-artifact-cv" data-rating="${cardText(rating)}" title="CV-based rating">${cv.toFixed(1)} CV · ${rating}</span>`}</div>`
         : `<p class="card-unavailable">${slot} · No artifact reported</p>`}</section>`).join('')}
     </div>
     <footer class="personal-card-foot"><span>${identification.map(cardText).join(' · ')}</span><span>${stamp ? `Updated ${cardText(stamp)}` : 'leyraindex.github.io'}</span><span class="card-footer-brand"><img src="assets/leyra.svg" alt=""> Leyra.</span></footer>
