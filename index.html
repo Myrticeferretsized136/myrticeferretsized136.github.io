@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#100e16">
   <title>Leyra · Beyond your build.</title>
   <link rel="icon" href="assets/leyra.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/leyra.css">
-  <script type="module" src="js/app.mjs"></script>
+  <link rel="stylesheet" href="assets/leyra.css?v=20261201.1">
+  <script type="module" src="js/app.mjs?v=20261201.1"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -19,12 +19,13 @@
       <nav id="navigation" aria-label="Main navigation">
         <a href="#home">Home</a><a href="#players">Players</a><a href="#characters">Characters</a><a href="#leaderboards">Leaderboards</a><a href="#changelog">Changelog</a><a href="#about">About</a>
       </nav>
-      <button id="discord-account" class="button discord" type="button" disabled><span class="account-art" aria-hidden="true"></span><span class="account-name">Discord sign-in</span></button>
+      <button id="discord-account" class="button discord" type="button" disabled><span class="account-art" data-icon="discord" aria-hidden="true"></span><span class="account-name">Discord sign-in</span></button>
     </div>
     <p id="auth-status" class="shell auth-status" role="status"></p>
   </header>
   <main class="shell" id="content" tabindex="-1">
-    <noscript><h1>Beyond your build.</h1><p>Enable JavaScript to browse Leyra.</p></noscript>
+    <div class="page-heading"><h1>Beyond your build.</h1><p>Loading Leyra…</p></div>
+    <noscript><p>Enable JavaScript to browse Leyra.</p></noscript>
   </main>
   <footer class="site-footer">
     <div class="shell footer-layout">

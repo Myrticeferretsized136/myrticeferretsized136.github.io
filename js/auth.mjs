@@ -49,6 +49,7 @@ function accountIdentity(user) {
 
 export async function connectAccount() {
   const button = document.querySelector('#discord-account');
+  if (!button) return;
   const label = button.querySelector('.account-name');
   const artwork = button.querySelector('.account-art');
   const notice = document.querySelector('#auth-status');

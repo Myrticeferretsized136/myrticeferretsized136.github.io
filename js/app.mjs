@@ -1,12 +1,12 @@
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
-import { connectAccount } from './auth.mjs';
-import { api } from './api.mjs';
+import { connectAccount } from './auth.mjs?v=20261201.1';
+import { api } from './api.mjs?v=20261201.1';
 import { isPublicId } from './data.mjs';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs';
-import { downloadCard } from './card.mjs';
-import * as views from './views.mjs';
+import { downloadCard } from './card.mjs?v=20261201.1';
+import * as views from './views.mjs?v=20261201.1';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
