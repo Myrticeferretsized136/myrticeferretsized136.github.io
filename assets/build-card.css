@@ -166,3 +166,26 @@
 .card-footer-brand img { width:1.3em; height:1.3em; object-fit:contain; }
 .personal-card-foot { gap:.6em; }
 .personal-card-foot > span:nth-child(2) { margin-left:auto; }
+
+/* V4 final spacing: CV is in normal flow, never over the stats. */
+.card-artifact-body { display:flex; flex-direction:column; gap:.3em; }
+.card-artifact-cv { position:static; transform:none; align-self:center; margin-top:auto; padding:.25em .5em; border:1px solid currentColor; border-radius:.4em; }
+.card-artifact-cv[data-rating="Elite"] { color:#c8a0ff; }
+.card-artifact-cv[data-rating="Excellent"] { color:#77b9ed; }
+.card-artifact-cv[data-rating="Good"] { color:#75c9a1; }
+.card-artifact-cv[data-rating="Godlike"] { color:#ffcf65; }
+.card-footer-brand { flex-shrink:0; }
+.card-vitals .card-heart,.card-vitals .friendship-max { display:none; }
+@container (min-width:821px) {
+.personal-card { aspect-ratio:auto; grid-template: minmax(32cqw,auto) auto 3cqw / 46% 54%; }
+.card-equipment { grid-template: auto auto / repeat(5,minmax(0,1fr)); }
+.card-artifact { min-height:17cqw; }
+.card-artifact-body { flex:1; }
+.card-artifact-top,.card-artifact-main { padding-left:5.2cqw; }
+.card-artifact-main { min-height:4.1cqw; }
+.card-artifact-cv { font-size: .95cqw; }
+.card-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.5cqw; }
+.card-stats > div { min-height:2.4cqw; font-size:1.12cqw; border-bottom:1px solid #ffffff12; }
+.card-loadout { gap:1cqw; padding-top:1.5cqw; }
+}
+@container (max-width:820px) { .card-equipment { grid-template-rows:auto; } .personal-card-foot { flex-wrap:wrap; } }
