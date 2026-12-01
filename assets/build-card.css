@@ -109,3 +109,26 @@
   .card-artifact-icon { width: clamp(32px, 11cqw, 50px); height: clamp(32px, 11cqw, 50px); }
   .personal-card-foot { padding: 8px 15px; }
 }
+
+/* V3: artwork and loadout above a five-piece artifact strip. */
+@container (min-width: 821px) {
+.personal-card { aspect-ratio: 1.95; grid-template: minmax(0, 1fr) 12.5cqw 2.45cqw / 44% 56%; }
+.card-character { overflow: hidden; }
+.card-loadout { padding: 1.2cqw 3cqw 1cqw 2cqw; gap: .55cqw; }
+.card-weapon-icon { width: 7.5cqw; height: 7.5cqw; }
+.card-stats > div { min-height: 2cqw; font-size: 1.25cqw; }
+.card-equipment { grid-column: 1 / -1; grid-template: auto minmax(0,1fr) / repeat(5,minmax(0,1fr)); padding: .3cqw 1cqw .5cqw; gap: .55cqw; z-index: 1; }
+.card-equipment-heading { grid-column: 1 / -1; }
+.card-artifact { flex-direction: column; align-items: stretch; position: relative; gap: .2cqw; padding: .55cqw; background: #10101bd9; border: 1px solid #ffffff35; }
+.card-artifact-icon { position: absolute; width: 3.8cqw; height: 3.8cqw; top: .45cqw; left: .4cqw; }
+.card-artifact-top, .card-artifact-main { padding-left: 4cqw; flex-wrap: wrap; gap: .12em; }
+.card-artifact-top strong { font-size: .9em; }
+.card-artifact-cv { font-size: .82em; }
+.card-artifact-main { min-height: 2.6cqw; }
+.personal-card .card-substats { grid-template-columns: 1fr; gap: .12em; margin-top: .35cqw; }
+.card-substats :is(dt,dd) { font-size: .92em; }
+}
+.card-artifact:has(.card-artifact-cv[data-rating="Godlike"]) { border-color: #ffcf65; }
+.card-artifact:has(.card-artifact-cv[data-rating="Elite"]) { border-color: #c8a0ff; }
+.card-artifact:has(.card-artifact-cv[data-rating="Excellent"]) { border-color: #77b9ed; }
+.card-artifact:has(.card-artifact-cv[data-rating="Good"]) { border-color: #75c9a1; }
