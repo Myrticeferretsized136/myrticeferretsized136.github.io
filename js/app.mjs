@@ -6,7 +6,7 @@ const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
 const toggle = document.querySelector('.mobile-toggle');
 const account = document.querySelector('#account');
-const pages = ['home', 'players', 'characters', 'changelog', 'about'];
+const pages = ['home', 'players', 'characters', 'leaderboards', 'changelog', 'about'];
 let pendingSearch = '';
 
 function closeMenu() {
