@@ -81,7 +81,7 @@ export function personalCard(build, settings) {
         <h2 id="personal-card-title">${cardText(build.name)}</h2>
         <div class="card-vitals">
           ${build.level != null ? `<span>Lv. ${cardText(build.level)}</span>` : ''}
-          ${data.friendship ? `<span class="card-heart${data.friendship === 10 ? ' friendship-max' : ''}" aria-label="Friendship level ${data.friendship}">${icon('heart')} ${data.friendship}</span>` : ''}
+
           ${build.constellations != null ? `<span>C${cardText(build.constellations)}</span>` : ''}
         </div>
       </div>
