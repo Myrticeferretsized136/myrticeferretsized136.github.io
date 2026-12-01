@@ -1,7 +1,7 @@
 const endpoint = 'https://rtofktdkjdblvwozdwil.supabase.co/functions/v1/leyra';
 
 const messages = {
-  invalid_uid: 'Enter a nine-digit Europe UID starting with 7.',
+  invalid_uid: 'Enter a valid nine- or ten-digit Genshin Impact UID.',
   uid_mismatch: 'That UID does not match the profile you are refreshing.',
   profile_not_found: 'Enka could not find a player with that UID.',
   profile_unavailable: 'The game is not returning this player’s public profile.',

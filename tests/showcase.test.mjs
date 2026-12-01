@@ -1,8 +1,9 @@
+import { uidRegion } from '../js/regions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artifactCV, artifactRating, buildCV, rankBuilds, slots } from '../js/cv.mjs';
 import { gameAsset, characterRecord } from '../js/game.mjs';
-import { enkaError, isEuropeanUid, normalizeShowcase } from '../supabase/functions/leyra/enka.mjs';
+import { enkaError, normalizeShowcase } from '../supabase/functions/leyra/enka.mjs';
 import { build, playerResults, rankedResults } from '../js/views.mjs';
 
 const uid = '700000001';
@@ -57,9 +58,10 @@ test('Enka parser masks UIDs, deduplicates characters and rejects malformed equi
 });
 
 test('UID validation, upstream failures and asset handling', () => {
-  assert.equal(isEuropeanUid(uid), true);
-  assert.equal(isEuropeanUid('1800000001'), false);
-  assert.equal(isEuropeanUid('70000000/'), false);
+  for (const [prefix, region] of Object.entries({1:'china',2:'china',3:'china',5:'china-bilibili',6:'america',7:'europe',8:'asia',9:'tw-hk-mo',18:'asia'})) {
+    assert.equal(uidRegion(prefix + '00000001'), region);
+  }
+  for (const invalid of ['400000001', '1700000001', '70000000/', '000000000', '80000001']) assert.equal(uidRegion(invalid), null);
   assert.equal(enkaError(404, 'profile_unavailable'), 'profile_unavailable');
   assert.equal(enkaError(429), 'upstream_busy');
   assert.equal(enkaError(424), 'upstream_unavailable');

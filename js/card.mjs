@@ -1,3 +1,4 @@
+import { regionLabel } from './regions.mjs';
 import { artifactCV, buildCV, slots } from './cv.mjs';
 import { publicUid } from './data.mjs';
 
@@ -19,7 +20,7 @@ export function downloadCard(build) {
   paint('✦  LEYRA', 56, 76, 22, '#c8acfa', 700);
   paint(build.name, 56, 140, 50, '#f5effa', 750);
   paint(`Lv. ${build.level ?? '—'}  ·  ${build.element ?? '—'}  ·  C${build.constellations ?? '—'}`, 56, 182, 23);
-  paint(`${build.playerName}  ·  ${publicUid(build.uidLastFour)}`, 56, 210, 17, '#c8acfa');
+  paint(`${build.playerName}  ·  ${publicUid(build.uidLastFour)}  ·  ${regionLabel(build.region)}`, 56, 210, 17, '#c8acfa');
   paint(build.weapon?.name ?? 'Unknown weapon', 56, 284, 28, '#f5effa', 700);
   paint(`${buildCV(build)?.toFixed(1) ?? '—'} total artifact CV`, 56, 320, 21, '#c8acfa');
   slots.forEach((slot, i) => {

@@ -30,8 +30,9 @@ export const release = {
   title: 'The Showcase Update',
   summary: 'Explore the Enka character catalogue, inspect artifact CV, and share a compact Leyra build card.',
   changes: {
-    Showcase: ['Character build cards with an optional branded PNG export.', 'Artifact CV breakdowns use substats only.'],
+    Showcase: ['Character build cards with an optional branded PNG export.', 'Artifact CV breakdowns use substats only.', 'Enka Tooltips v2 adds Genshin equipment, talent, and constellation details.'],
     Catalogue: ['Search by character name and filter by element, weapon type, and rarity.'],
-    Index: ['Manual European showcase imports with TTL-bound visibility and per-character CV rankings.'],
+    Account: ['Discord sign-in with persistent Supabase sessions and an account menu.'],
+    Index: ['Global UID imports with TTL-bound visibility and regional filters for per-character CV rankings.'],
   },
 };

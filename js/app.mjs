@@ -1,3 +1,5 @@
+import { looksLikeUid } from './regions.mjs';
+import { connectTooltips } from './tooltips.mjs';
 import { connectAccount } from './auth.mjs';
 import { api } from './api.mjs';
 import { isPublicId } from './data.mjs';
@@ -12,6 +14,7 @@ const toggle = document.querySelector('.mobile-toggle');
 const pages = ['home', 'players', 'characters', 'leaderboards', 'changelog', 'about'];
 let pendingSearch = '';
 let routeVersion = 0;
+let disconnectTooltips;
 
 function closeMenu() {
   toggle.setAttribute('aria-expanded', 'false');
@@ -27,6 +30,8 @@ function routeKey(rawId, extra) {
 }
 
 async function route(moveFocus = false) {
+  disconnectTooltips?.();
+  disconnectTooltips = undefined;
   const version = ++routeVersion;
   const [section, rawId, extra] = location.hash.slice(1).split('/');
   const page = pages.includes(section) ? section : section === 'builds' ? 'characters' : 'home';
@@ -138,19 +143,19 @@ function connectPlayers(isCurrent) {
   const importForm = content.querySelector('#import-form');
   const query = pendingSearch;
   pendingSearch = '';
-  if (/^\d{9,10}$/.test(query)) importForm.elements.uid.value = query;
+  if (looksLikeUid(query)) importForm.elements.uid.value = query;
   else form.elements.search.value = query;
   connectImport(importForm, isCurrent);
   connectDirectory({
     form, result: content.querySelector('#player-results'), isCurrent,
     fetchRows: offset => {
       const query = form.elements.search.value.trim();
-      if (/^\d{9,10}$/.test(query)) throw new Error('Use Import showcase to look up a full UID.');
+      if (looksLikeUid(query)) throw new Error('Use Import showcase to look up a full UID.');
       return api('players', { query, sort: form.elements.sort.value, offset });
     },
     render: views.playerResults,
   });
-  if (importForm.elements.uid.value) importForm.elements.uid.focus();
+  if (importForm.elements.uid.value) importForm.requestSubmit();
 }
 
 function connectImport(form, isCurrent, profileId) {
@@ -202,14 +207,15 @@ function connectLeaderboard(character, isCurrent) {
     form, result: content.querySelector('#leaderboard-results'), isCurrent,
     fetchRows: offset => {
       const query = form.elements.search.value.trim();
-      if (/^\d{9,10}$/.test(query)) throw new Error('Search by player name or the last four digits of a UID.');
-      return api('leaderboard', { id: character.id, query, offset });
+      if (looksLikeUid(query)) throw new Error('Search by player name or the last four digits of a UID.');
+      return api('leaderboard', { id: character.id, query, offset, region: form.elements.region.value });
     },
     render: (result, offset) => views.rankedResults(result, offset, character),
   });
 }
 
 function connectBuild(build) {
+  disconnectTooltips = connectTooltips(content);
   const dialog = content.querySelector('#showcase-card');
   const status = content.querySelector('#build-status');
   content.querySelector('#open-card').addEventListener('click', () => dialog.showModal());

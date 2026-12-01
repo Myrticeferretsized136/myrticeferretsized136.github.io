@@ -188,3 +188,12 @@ dialog p { margin-block: 10px; }
 .account-list button:not(:disabled) { cursor: pointer; }
 .account-list button:hover, .account-list button[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
 #account-detail { border-top: 1px solid var(--line); margin-top: .65rem; padding-top: .65rem; }
+
+.game-detail-trigger { display: inline-flex; align-items: center; gap: .45rem; color: var(--accent); background: transparent; border: 0; border-radius: 4px; padding: 2px; text-align: left; }
+.game-detail-trigger:hover { color: #e4d3ff; text-decoration: underline; }
+.game-tooltip { position: fixed; z-index: 4; width: min(342px, calc(100vw - 24px)); top: var(--tooltip-top, 12px); left: var(--tooltip-left, 12px); background: var(--surface); border: 1px solid #72578f; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px #08060cc9; }
+.game-tooltip-header { display: flex; padding: 7px 10px; align-items: center; justify-content: space-between; gap: .6rem; border-bottom: 1px solid var(--line); }
+.game-tooltip-header button { min-height: 34px; padding: 1px 10px; }
+.game-tooltip p:empty { display: none; }
+.game-tooltip p { padding: .65rem; font-size: .875rem; }
+.game-tooltip iframe { width: 100%; height: min(340px, calc(100dvh - 95px)); border: 0; display: block; }

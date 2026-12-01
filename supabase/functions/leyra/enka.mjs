@@ -1,5 +1,6 @@
 import { gameAsset, characterRecord } from '../../../js/game.mjs';
 import { buildCV } from '../../../js/cv.mjs';
+import { uidRegion } from '../../../js/regions.mjs';
 
 const slots = { EQUIP_BRACER: 'Flower', EQUIP_NECKLACE: 'Plume', EQUIP_SHOES: 'Sands', EQUIP_RING: 'Goblet', EQUIP_DRESS: 'Circlet' };
 const fightStats = [
@@ -12,8 +13,6 @@ const fightStats = [
 ];
 const percent = /_PERCENT(?:_A)?$|_ADD_HURT$|_(?:CRITICAL|CRITICAL_HURT|CHARGE_EFFICIENCY|HEAL_ADD)$/;
 const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max ? value : null;
-
-export const isEuropeanUid = value => typeof value === 'string' && /^7\d{8}$/.test(value);
 
 export function enkaError(status, code) {
   if (status === 404) return code === 'profile_unavailable' ? 'profile_unavailable' : 'profile_not_found';
@@ -54,6 +53,7 @@ function avatarBuild(avatar, metadata) {
         name: english[flat.nameTextHashMap] ?? english[item?.NameTextMapHash] ?? 'Unknown weapon',
         icon: gameAsset(flat.icon) ?? gameAsset(item?.Icon),
         level: integer(equip.weapon.level, 1, 100),
+        promote: integer(equip.weapon.promoteLevel, 0, 6),
         refinement: integer(refine, 0, 4) === null ? null : refine + 1,
       };
       continue;
@@ -72,7 +72,7 @@ function avatarBuild(avatar, metadata) {
     const rarity = integer(flat.rankLevel, 1, 5);
     const itemId = integer(equip.itemId, 1, 99999999);
     artifacts[slot] = {
-      itemId, name: english[flat.nameTextHashMap] ?? slot,
+      itemId, setId: integer(item?.SetId, 1, 99999999), name: english[flat.nameTextHashMap] ?? slot,
       icon: gameAsset(flat.icon) ?? gameAsset(item?.Icon), rarity,
       level: level === null ? null : level - 1,
       mainStat: main?.join(' ') ?? null,
@@ -86,7 +86,7 @@ function avatarBuild(avatar, metadata) {
   const constellations = Math.min(6, Array.isArray(avatar.talentIdList) ? avatar.talentIdList.length : 0);
   const talents = (entry.SkillOrder ?? []).map((id, i) => [
     ['Normal attack', 'Elemental skill', 'Elemental burst'][i] ?? 'Talent',
-    integer(avatar.skillLevelMap?.[id], 1, 20), gameAsset(entry.Skills?.[id]),
+    integer(avatar.skillLevelMap?.[id], 1, 20), gameAsset(entry.Skills?.[id]), [0, 1, 3][i],
   ]);
   const stats = fightStats.flatMap(([id, label, isPercent]) => {
     const value = avatar.fightPropMap?.[id];
@@ -114,6 +114,7 @@ export function normalizeShowcase(response, uid, metadata) {
   }
   return {
     uidLastFour: uid.slice(-4),
+    region: uidRegion(uid),
     name: player.nickname.replaceAll(uid, `XXXXX${uid.slice(-4)}`).slice(0, 80).trim() || 'Unnamed player',
     rank: integer(player.level, 1, 60),
     avatar: gameAsset(metadata.pfps?.[player.profilePicture?.id]?.IconPath) ??

@@ -1,6 +1,6 @@
 # Leyra · Beyond your build.
 
-Leyra is a non-commercial, English-language Genshin Impact showcase for European profiles. [GitHub Pages](https://leyraindex.github.io/) publishes from `main` at the repository root. Jekyll excludes the Edge Function, migration, and test files from the website.
+Leyra is a non-commercial, English-language Genshin Impact showcase for profiles worldwide. [GitHub Pages](https://leyraindex.github.io/) publishes from `main` at the repository root. Jekyll excludes the Edge Function, migration, and test files from the website.
 
 ## Develop and verify
 
@@ -15,9 +15,9 @@ The production project is `rtofktdkjdblvwozdwil`. From the project root, use `su
 
 ## Showcase lifecycle
 
-1. A visitor explicitly submits a nine-digit European UID. The UID is used only in the request body and in the server-to-Enka lookup. The server derives opaque IDs using a keyed HMAC and keeps only the last four digits alongside sanitized snapshot data.
+1. A visitor explicitly submits a supported nine- or ten-digit Genshin UID. The UID is used only in the request body and in the server-to-Enka lookup. The server derives opaque IDs using a keyed HMAC and keeps only the last four digits alongside sanitized snapshot data.
 2. Enka's TTL controls when another upstream request is permitted and how long a snapshot is visible. Database cleanup deletes expired snapshots and associated builds. No player polling, bulk discovery, or long-term archive runs. Refreshing requires re-entering the UID.
-3. Rankings only include valid five-artifact builds from active snapshots. Ties use SQL competition ranking. Top percentage is rank divided by the full eligible population, rounded up to one decimal place. Search does not change the population.
+3. Rankings only include valid five-artifact builds from active snapshots. Ties use SQL competition ranking. Top percentage is rank divided by the full eligible population, rounded up to one decimal place. Search does not change the population within the selected server. Global is the default.
 4. Use **Request removal** on a profile to submit it for review. In the Supabase SQL editor, review `public.leyra_removal_requests`. After verifying ownership or eligibility outside the guest endpoint, run `select public.leyra_approve_removal('<opaque-profile-id>');` to remove the snapshot and prevent re-import.
 
 Enka documents caching by TTL. Verify retention and redistribution permission with Enka before enabling a long-term archive. Discord sign-in uses Supabase PKCE. The Leyra root URL must be in Supabase’s redirect allowlist. Genshin UID linking requires a future ownership verification flow.
@@ -25,3 +25,7 @@ Enka documents caching by TTL. Verify retention and redistribution permission wi
 [Enka API documentation](https://github.com/EnkaNetwork/API-docs) · [Supabase Edge Function settings](https://supabase.com/docs/guides/functions/function-configuration)
 
 The browser loads the pinned Supabase SDK from `js/vendor/supabase.mjs`. To update it, install the exact new version, copy the package's UMD build and LICENSE, and append `export default supabase;` to the JavaScript file.
+
+Enka Tooltips v2 and Project Amber run in an opaque sandboxed frame with a restricted Content Security Policy. The frame receives only game item IDs and levels. The published embed instructions do not identify an exact supported game patch.
+
+UID region mapping follows verified Genshin prefixes. Nine-digit prefixes 1–3 are mainland official, 5 is Bilibili, 6 is America, 7 is Europe, 8 is Asia, and 9 is TW/HK/MO. Ten-digit prefix 18 is Asia. Enka determines whether a specific account or showcase can be retrieved.

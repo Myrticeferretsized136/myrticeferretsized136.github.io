@@ -1,5 +1,6 @@
 import { gameMetadata } from '../../../js/game.mjs';
-import { enkaError, isEuropeanUid, normalizeShowcase } from './enka.mjs';
+import { regions, uidRegion } from '../../../js/regions.mjs';
+import { enkaError, normalizeShowcase } from './enka.mjs';
 
 const origin = Deno.env.get('LEYRA_ORIGIN') ?? 'https://leyraindex.github.io';
 const project = Deno.env.get('SUPABASE_URL');
@@ -75,7 +76,7 @@ async function requestBody(request) {
 }
 
 async function importShowcase(body, client) {
-  if (!isEuropeanUid(body.uid)) return failure('invalid_uid', 400);
+  if (!uidRegion(body.uid)) return failure('invalid_uid', 400);
   const id = await opaque('p', body.uid);
   if (body.id !== undefined && body.id !== id) return failure('uid_mismatch', 400);
   if (!(await limit(`import:${client}`, 5, 60))) return failure('rate_limited', 429);
@@ -160,7 +161,9 @@ async function handle(request) {
     return send({ requested: true }, 202);
   }
   const query = typeof body.query === 'string' ? body.query.trim().slice(0, 80) : '';
-  const sort = ['updated', 'name', 'rank', 'builds'].includes(body.sort) ? body.sort : 'updated';
+  const sort = action === 'leaderboard'
+    ? (Object.hasOwn(regions, body.region) ? body.region : 'global')
+    : (['updated', 'name', 'rank', 'builds'].includes(body.sort) ? body.sort : 'updated');
   const offset = Number.isSafeInteger(body.offset) ? Math.min(100000, Math.max(0, body.offset)) : 0;
   const result = await read(action, id, query, sort, offset);
   return result === null ? failure('not_found', 404) : send(result);
