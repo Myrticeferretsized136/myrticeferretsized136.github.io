@@ -1,6 +1,5 @@
 import { personalCard, characterSelector } from './personal-card.mjs?v=20261201.9';
 import { leaderboardsEnabled } from './features.mjs';
-import { friendshipLevel } from './friendship.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
 import { artifactCV, artifactRating, buildCV } from './cv.mjs';
@@ -127,15 +126,11 @@ export function playerResults({ rows, total }, offset) {
     empty('users', 'No matching profiles', 'Try another player name or import a public showcase.')) + pagination(total, offset);
 }
 
-function friendshipBadge(value) {
-  const level = friendshipLevel(value);
-  return level === null ? '' : `<span class="friendship${level === 10 ? ' friendship-max' : ''}">${icon('heart')} Friendship Lv. ${level}</span>`;
-}
 
 function characterCards(characters, section) {
   return characters.map(character => `<a class="character-card" href="${url(section, character.id)}">
     ${image(character.artwork, 'character-art')}
-    <div><strong>${escapeText(character.name)}</strong><small>${[character.element, character.weaponType, character.rarity && `${character.rarity}★`].filter(Boolean).map(escapeText).join(' · ')}</small>${friendshipBadge(character.friendship)}</div>
+    <div><strong>${escapeText(character.name)}</strong><small>${[character.element, character.weaponType, character.rarity && `${character.rarity}★`].filter(Boolean).map(escapeText).join(' · ')}</small></div>
   </a>`).join('');
 }
 
@@ -200,7 +195,7 @@ export function profile(player) {
       ${player?.verified ? '<p class="verified-label">Verified showcase owner</p>' : ''}
       ${player?.namecard ? image(player.namecard, 'namecard') : ''}
       <div class="detail-intro">${image(player?.avatar, 'avatar')}
-        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Characters at Friendship Lv. 10', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt)]])}
+        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Max Friendship', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt)]])}
       </div>
       ${player ? `<form class="filters uid-form" id="profile-refresh">
         <label class="input-wrap" data-legacy-uid hidden>${icon('search')}<span class="sr-only">Genshin UID</span>
@@ -257,7 +252,7 @@ export function build(build, settings, mode = 'card') {
     <div class="detail-grid">
       <section class="panel details">
         ${image(build.portrait ?? build.artwork, 'build-portrait')}
-        ${friendshipBadge(build.friendship)}
+        
         ${facts([['Element', build.element], ['Level', build.level], ['Constellations', build.constellations],
           ['Weapon', build.weapon?.name], ['Refinement', build.weapon?.refinement], ['Weapon level', build.weapon?.level]])}
         ${build.weapon ? gameDetails(`${image(build.weapon.icon, 'avatar')}<span>${escapeText(build.weapon.name)}</span>`,
