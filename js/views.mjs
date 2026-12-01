@@ -173,16 +173,16 @@ function endgame(stats = {}) {
   const difficulty = stygian?.difficulty;
   const medal = stygianModes[difficulty] ? difficulty : 4;
   const cards = [
-    ['Spiral Abyss', '/img/abyss.png', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
-    ['Imaginarium Theater', '/ui/UI_Icon_Tower_Star1.png', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stars', theater?.stars]]],
-    ['Stygian Onslaught', `/ui/UI_LeyLineChallenge_Medal_${medal}.png`, [
+    ['Spiral Abyss', 'assets/icons/profile/Icon_Profile_Spiral_Abyss.webp', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
+    ['Imaginarium Theater', 'assets/icons/profile/Icon_Profile_Imaginarium_Theater.webp', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stars', theater?.stars]]],
+    ['Stygian Onslaught', 'assets/icons/profile/Icon_Profile_Stygian_Onslaught.webp', [
       ['Difficulty', difficulty == null ? null : stygianModes[difficulty] ?? `Tier ${difficulty}`], ['Completion time', time],
     ]],
   ];
   return `<section class="endgame" aria-labelledby="endgame-title">
     <h2 id="endgame-title">Endgame</h2>
     <div class="endgame-grid">${cards.map(([name, artwork, values]) => `<article class="endgame-card">
-      <h3><img class="endgame-icon" data-fallback src="https://enka.network${artwork}" loading="lazy" alt="" referrerpolicy="no-referrer"> ${name}</h3>
+      <h3><img class="endgame-icon" data-fallback src="${artwork}" loading="lazy" alt="" referrerpolicy="no-referrer"> ${name}</h3>
       ${facts(values)}
     </article>`).join('')}</div>
   </section>`;
@@ -204,7 +204,7 @@ export function profile(player) {
         <p class="form-status" role="status"></p>
       </form>` : ''}
       </div>
-      <div class="uid-profile-stats">${[['Adventure Rank',player?.rank,'◇'],['World Level',player?.stats?.worldLevel,'◎'],['Achievements',player?.stats?.achievements,'★'],['Max Friendship',player?.stats?.maxFriendship,'♡']].map(([label,value,symbol])=>`<div><span class="uid-stat-icon" aria-hidden="true">${symbol}</span><strong>${escapeText(value == null ? '—' : new Intl.NumberFormat('en-GB').format(value))}</strong><span>${label}</span></div>`).join('')}</div>
+      <div class="uid-profile-stats">${[['Adventure Rank',player?.rank,'AR'],['World Level',player?.stats?.worldLevel,'WL'],['Achievements',player?.stats?.achievements,'Achievement'],['Max Friendship',player?.stats?.maxFriendship,'Friendship_Level']].map(([label,value,symbol])=>`<div><span class="uid-stat-icon" aria-hidden="true">${symbol === 'AR' || symbol === 'WL' ? symbol : `<img src="assets/icons/profile/Icon_Profile_${symbol}.webp" alt="" width="24" height="24">`}</span><strong>${escapeText(value == null ? '—' : new Intl.NumberFormat('en-GB').format(value))}</strong><span>${label}</span></div>`).join('')}</div>
       <div class="uid-profile-times"><span>Last updated: ${escapeText(timestamp(player?.updatedAt))}</span><span>Next refresh: ${escapeText(timestamp(player?.nextRefreshAt))}</span></div>
       ${player ? endgame(player.stats) : ''}
       <h2>Character showcase</h2>
