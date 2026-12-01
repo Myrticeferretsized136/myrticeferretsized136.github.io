@@ -104,7 +104,7 @@ export function personalCard(build, settings) {
         `${asset(artifact.icon, 'card-artifact-icon')}
         <div class="card-artifact-body">
           <div class="card-artifact-top"><strong title="${cardText(artifact.name)}">${cardText(artifact.name)}</strong>
-            ${cv === null ? '' : `<span class="card-artifact-cv" title="CV-based rating">${cv.toFixed(1)} CV · ${rating}</span>`}</div>
+            ${cv === null ? '' : `<span class="card-artifact-cv" data-rating="${cardText(rating)}" title="CV-based rating">${cv.toFixed(1)} CV · ${rating}</span>`}</div>
           <div class="card-artifact-main"><span>${cardText(artifact.mainStat ?? 'Main stat unavailable')}</span>
             <span class="card-artifact-meta">${stars(artifact.rarity)}${artifact.level != null ? ` <span>+${cardText(artifact.level)}</span>` : ''}</span></div>
           ${artifact.substats?.length ? statList(artifact.substats, 'card-substats') : ''}</div>`
