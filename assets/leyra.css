@@ -287,3 +287,5 @@ dialog p { margin-block: 10px; }
 
 .endgame-rank { display:inline-flex; align-items:center; gap:6px; }
 .endgame-rank img { width:24px; height:24px; object-fit:contain; }
+
+.profile-character-strip{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}.profile-character-strip nav.character-selector{display:flex;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px;scroll-behavior:smooth;padding:6px}.profile-character-strip nav::-webkit-scrollbar{display:none}.profile-character-strip .portrait-choice{flex:0 0 84px;width:84px;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px}.profile-character-strip .selector-image{width:64px;height:64px;border-radius:12px;object-fit:cover}.profile-character-strip .portrait-choice[aria-current=true]{outline:2px solid #a78bfa;border-radius:12px}.profile-character-strip>button{flex:none;padding:8px 12px;font-size:22px}
