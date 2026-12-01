@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#100e16">
   <title>Leyra · Beyond your build.</title>
   <link rel="icon" href="assets/leyra.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/leyra.css?v=20261201.2">
-  <script type="module" src="js/app.mjs?v=20261201.3"></script>
+  <link rel="stylesheet" href="assets/leyra.css?v=20261201.4">
+  <script type="module" src="js/app.mjs?v=20261201.4"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -19,7 +19,26 @@
       <nav id="navigation" aria-label="Main navigation">
         <a href="#home">Home</a><a href="#players">Players</a><a href="#characters">Characters</a><a href="#leaderboards">Leaderboards</a><a href="#changelog">Changelog</a><a href="#about">About</a>
       </nav>
-      <button id="discord-account" class="button discord" type="button" disabled><span class="account-art" data-icon="discord" aria-hidden="true"></span><span class="account-name">Discord sign-in</span></button>
+      <div class="account-nav" id="account-nav">
+        <button id="discord-account" class="button discord" type="button" disabled><span class="account-art" data-icon="discord" aria-hidden="true"></span><span class="account-name">Sign in with Discord</span></button>
+        <div class="account-controls" hidden>
+          <span class="account-avatar" data-account-avatar aria-hidden="true"></span>
+          <span id="header-account-name" class="account-name" hidden></span>
+          <button id="account-toggle" class="button account-toggle" type="button" aria-label="Account options" aria-controls="account-menu" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+        <section id="account-menu" aria-label="Discord account" hidden>
+          <div class="account-identity"><span class="account-avatar" data-account-avatar aria-hidden="true"></span><strong id="account-menu-name"></strong></div>
+          <ul class="account-list">
+            <li><button type="button" data-account-view="profile">My Profile</button></li>
+            <li><button type="button" data-account-view="link">Link / Manage Genshin UID</button></li>
+            <li><button type="button" data-account-view="refresh">Refresh Showcase</button></li>
+            <li><button type="button" data-account-view="settings">Settings</button></li>
+            <li><button type="button" id="account-sign-out">Sign Out</button></li>
+          </ul>
+        </section>
+      </div>
     </div>
     <p id="auth-status" class="shell auth-status" role="status"></p>
   </header>
@@ -35,15 +54,36 @@
     </div>
   </footer>
   <dialog id="account" aria-labelledby="account-title">
-    <form method="dialog" class="dialog-close"><button type="submit" class="button" aria-label="Close account menu">×</button></form>
+    <form method="dialog" class="dialog-close"><button type="submit" class="button" aria-label="Close account settings">×</button></form>
     <h2 id="account-title">Discord account</h2>
-    <ul class="account-list">
-      <li><button type="button" data-account-section="profile" aria-pressed="true">My Profile</button></li>
-      <li><button type="button" data-account-section="settings" aria-pressed="false">Settings</button></li>
-      <li><button type="button" data-account-section="linking" aria-pressed="false">Link Genshin UID</button></li>
-      <li><button type="button" id="account-sign-out">Sign Out</button></li>
-    </ul>
-    <section id="account-detail" aria-live="polite"><h3>My Profile</h3><p></p></section>
+    <div data-account-panel="profile" hidden>
+      <p id="account-profile-name"></p>
+      <p>Link a public Genshin showcase to open it from My Profile.</p>
+      <button type="button" class="button" data-account-view="link">Link / Manage Genshin UID</button>
+    </div>
+    <div data-account-panel="link" hidden>
+      <p>Save a shortcut to a public showcase. Linking here does not verify game-account ownership.</p>
+      <form class="account-form" id="account-link">
+        <label>Genshin UID<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
+        <button type="submit" class="button primary">Save showcase link</button>
+      </form>
+      <div id="account-linked" hidden><a id="account-linked-link">Open linked showcase</a><button type="button" class="button" id="account-unlink">Remove link</button></div>
+    </div>
+    <div data-account-panel="refresh" hidden>
+      <p id="account-refresh-description"></p>
+      <form class="account-form" id="account-refresh" hidden>
+        <label>Linked Genshin UID<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
+        <button type="submit" class="button primary">Refresh manually</button>
+      </form>
+      <button type="button" class="button" id="account-refresh-link" data-account-view="link" hidden>Link a showcase</button>
+    </div>
+    <div data-account-panel="settings" hidden>
+      <form class="account-form" id="account-settings">
+        <label class="account-checkbox"><input type="checkbox" name="headerName">Show my Discord username in the navigation</label>
+        <button type="submit" class="button primary">Save settings</button>
+      </form>
+    </div>
+    <p id="account-action-status" role="status"></p>
   </dialog>
 </body>
 </html>

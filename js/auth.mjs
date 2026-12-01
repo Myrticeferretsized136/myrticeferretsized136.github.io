@@ -1,3 +1,4 @@
+import { connectAccountMenu } from './account-menu.mjs';
 import { icon } from './icons.mjs';
 
 const project = 'https://rtofktdkjdblvwozdwil.supabase.co';
@@ -50,58 +51,48 @@ function accountIdentity(user) {
 export async function connectAccount() {
   const button = document.querySelector('#discord-account');
   if (!button) return;
-  const label = button.querySelector('.account-name');
-  const artwork = button.querySelector('.account-art');
   const notice = document.querySelector('#auth-status');
-  const dialog = document.querySelector('#account');
-  const info = dialog.querySelector('#account-detail');
-  const signOut = dialog.querySelector('#account-sign-out');
   let user = null;
   let auth;
   let initializing = true;
   const showError = message => { notice.textContent = message; };
 
   function render() {
-    label.textContent = user ? accountIdentity(user).name : 'Discord sign-in';
-    button.setAttribute('aria-haspopup', user ? 'dialog' : 'false');
-    artwork.innerHTML = icon('discord');
-    if (!user && dialog.open) dialog.close();
-    if (!user) return;
-    const { avatar } = accountIdentity(user);
-    if (!avatar) return;
-    const image = new Image(26, 26);
-    image.alt = '';
-    image.referrerPolicy = 'no-referrer';
-    image.addEventListener('error', () => {
-      if (artwork.contains(image)) artwork.innerHTML = icon('discord');
-    }, { once: true });
-    image.src = avatar;
-    artwork.replaceChildren(image);
+    renderMenu(user, user ? accountIdentity(user) : null);
   }
 
-  function accountSection(section) {
-    const entries = {
-      profile: ['My Profile', `Signed in as ${accountIdentity(user).name} on Discord.`],
-      settings: ['Settings', 'This browser keeps you signed in until you sign out or your session expires.'],
-      linking: ['Link Genshin UID', 'UID linking requires in-game ownership verification. Importing or knowing a UID does not link it to your Discord account.'],
-    };
-    const [title, description] = entries[section];
-    info.querySelector('h3').textContent = title;
-    info.querySelector('p').textContent = description;
-    for (const tab of dialog.querySelectorAll('[data-account-section]')) {
-      tab.setAttribute('aria-pressed', String(tab.dataset.accountSection === section));
-    }
-  }
-
+  const renderMenu = connectAccountMenu({
+    async update(data, owner) {
+      if (!user || user.id !== owner) throw new Error('Sign in again to update your account.');
+      const result = await auth.updateUser({ data });
+      if (result.error) throw new Error('Leyra could not save your account changes. Please try again.');
+      if (user?.id === owner && result.data.user?.id === owner) {
+        user = result.data.user;
+        render();
+      }
+    },
+    async signOut(control) {
+      control.disabled = true;
+      showError('');
+      try {
+        const { error } = await auth.signOut({ scope: 'local' });
+        if (error) throw error;
+        user = null;
+        render();
+        button.focus();
+      } catch {
+        showError('Could not sign out. Please try again.');
+      } finally {
+        control.disabled = false;
+      }
+    },
+  });
+  button.querySelector('.account-art').innerHTML = icon('discord');
   render();
   const callback = takeCallback();
   button.addEventListener('click', async () => {
     if (initializing) return;
-    if (user) {
-      accountSection('profile');
-      dialog.showModal();
-      return;
-    }
+    if (user) return;
     if (!auth) {
       showError('Discord sign-in could not load. Reload Leyra and try again.');
       return;
@@ -117,24 +108,6 @@ export async function connectAccount() {
       showError('Could not start Discord sign-in. Please try again.');
     } finally {
       button.disabled = false;
-    }
-  });
-  for (const tab of dialog.querySelectorAll('[data-account-section]')) {
-    tab.addEventListener('click', () => accountSection(tab.dataset.accountSection));
-  }
-  signOut.addEventListener('click', async () => {
-    signOut.disabled = true;
-    showError('');
-    try {
-      const { error } = await auth.signOut({ scope: 'local' });
-      if (error) throw error;
-      user = null;
-      render();
-    } catch {
-      showError('Could not sign out. Please try again.');
-      dialog.close();
-    } finally {
-      signOut.disabled = false;
     }
   });
   button.disabled = true;

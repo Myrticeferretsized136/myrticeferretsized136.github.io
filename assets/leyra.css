@@ -179,7 +179,7 @@ dialog p { margin-block: 10px; }
 .character-card .character-art { object-fit: contain; background: var(--raised); padding: .5rem; }
 .character-card .character-art.image-placeholder { padding: 0; }
 
-.discord { min-width: 0; max-width: min(42vw, 202px); }
+.discord { min-width: 0; white-space: nowrap; }
 .account-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .account-art { flex: 0 0 auto; display: inline-flex; align-items: center; }
 .account-art img { border-radius: 50%; }
@@ -208,3 +208,28 @@ dialog p { margin-block: 10px; }
 .friendship { display: inline-flex; gap: .28rem; align-items: center; margin-top: .4rem; color: var(--accent); font-size: .8rem; }
 .friendship svg { width: 15px; height: 15px; }
 .friendship-max { padding: .13rem .38rem; background: var(--dim-accent); border-radius: 5px; font-weight: 720; color: #e2c9ff; }
+
+.account-nav { position: relative; flex: 0 0 auto; }
+.account-controls, .account-identity { display: flex; align-items: center; gap: .55rem; }
+.account-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--accent); overflow: hidden; }
+.account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-toggle { width: 40px; min-height: 40px; padding: 0; }
+#account-menu { position: absolute; z-index: 8; top: calc(100% + .55rem); right: 0; width: min(260px, calc(100vw - 32px)); padding: .55rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 30px #08060cc9; }
+.account-identity { min-width: 0; padding: .35rem .4rem .65rem; }
+.account-identity strong, #header-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#header-account-name { max-width: 100px; font-size: .875rem; }
+.account-list { margin: 0; }
+.account-list button { border-radius: 5px; }
+.account-list button:focus-visible { outline-offset: -2px; }
+.account-form { display: grid; gap: .6rem; margin-block: .65rem; }
+.account-form label { display: grid; gap: .3rem; }
+.account-form input:not([type="checkbox"]) { width: 100%; padding: .55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: var(--text); font: inherit; }
+.account-form button { justify-self: start; }
+.account-form .account-checkbox, #account-linked { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#account-action-status:empty { display: none; }
+@media (max-width: 950px) { #header-account-name { max-width: 52px; } }
+@media (max-width: 760px) { .account-nav { margin-left: auto; } }
+@media (max-width: 375px) {
+  .discord { padding-inline: 8px; }
+  .discord .account-art { display: none; }
+}

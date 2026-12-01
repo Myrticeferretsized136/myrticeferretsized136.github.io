@@ -1,6 +1,6 @@
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
-import { connectAccount } from './auth.mjs?v=20261201.2';
+import { connectAccount } from './auth.mjs?v=20261201.4';
 import { api } from './api.mjs?v=20261201.3';
 import { isPublicId } from './data.mjs?v=20261201.2';
 import { catalogue } from './game.mjs';
@@ -258,4 +258,5 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 void connectAccount();
 window.addEventListener('hashchange', () => void route(true));
+window.addEventListener('leyra:profile-refresh', () => void route());
 void route();

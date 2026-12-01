@@ -33,3 +33,5 @@ UID region mapping follows verified Genshin prefixes. Nine-digit prefixes 1–3 
 Profile statistics and character friendship are optional Enka fields. The Theater card shows Enka's numeric mode when a named difficulty mapping cannot be verified. Enka's public API guide covers TTL caching and rate limits. Its published privacy policy describes Enka's own practices. Neither source confirms permission for Leyra to retain and publicly redistribute identifiable showcases indefinitely, so this release keeps TTL-bound retention.
 
 [Enka cache guidance](https://github.com/EnkaNetwork/API-docs/blob/master/api.md#before-you-request) · [Enka privacy policy](https://enka.network/privacy-policy)
+
+The signed-in account menu stores an opaque showcase shortcut and an optional header-name preference in the current user's Supabase account. The shortcut grants no ownership privileges. Refresh Showcase requests the UID again and uses the existing manual import cooldown.
