@@ -1,16 +1,16 @@
 import { clearShowcase, loadBuild, loadShowcase } from './showcase-cache.mjs';
-import { characterSelector, personalCard } from './personal-card.mjs';
+import { characterSelector, personalCard } from './personal-card.mjs?v=20261201.9';
 import { leaderboardsEnabled } from './features.mjs';
 import { connectProfileRefresh } from './profile-refresh.mjs';
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
 import { connectAccount } from './auth.mjs?v=20261201.7';
 import { api } from './api.mjs?v=20261201.7';
-import { isPublicId } from './data.mjs?v=20261201.8';
+import { isPublicId } from './data.mjs?v=20261201.9';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
-import { downloadCard } from './card.mjs?v=20261201.8';
-import * as views from './views.mjs?v=20261201.8';
+import { downloadCard } from './card.mjs?v=20261201.9';
+import * as views from './views.mjs?v=20261201.9';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
@@ -295,6 +295,7 @@ content.addEventListener('error', event => {
     if (alternatives?.length) {
       const [next, ...remaining] = alternatives;
       event.target.dataset.portraitFallback = remaining.join(' ');
+      event.target.classList.add('card-portrait-fallback');
       event.target.src = next;
       return;
     }

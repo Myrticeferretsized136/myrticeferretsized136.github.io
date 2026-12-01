@@ -1,10 +1,10 @@
-import { personalCard, characterSelector } from './personal-card.mjs';
+import { personalCard, characterSelector } from './personal-card.mjs?v=20261201.9';
 import { leaderboardsEnabled } from './features.mjs';
 import { friendshipLevel } from './friendship.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
 import { artifactCV, artifactRating, buildCV } from './cv.mjs';
-import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.8';
+import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.9';
 import { isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 

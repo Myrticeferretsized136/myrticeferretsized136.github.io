@@ -1,4 +1,10 @@
 const paths = {
+  sword: '<path d="m14 4 6-1-1 6-9 9-4-4zM4 12l8 8m-7-1-2 2"/>',
+  shield: '<path d="m12 3 8 3v5c0 4-3 7-8 10-5-3-8-6-8-10V6z"/>',
+  spark: '<path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>',
+  energy: '<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+
   heart: '<path fill="currentColor" stroke="none" d="M12 21 3.8 13A5.2 5.2 0 0 1 11.2 5.6l.8.8.8-.8a5.2 5.2 0 0 1 7.4 7.4Z"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   users: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-4"/>',

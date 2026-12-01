@@ -1,5 +1,4 @@
 import { personalCard, portraitSources } from '../js/personal-card.mjs';
-import { downloadCard } from '../js/card.mjs';
 import { uidRegion } from '../js/regions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -113,27 +112,13 @@ test('profile normalization preserves reported stats, zero values and optional f
   assert.match(build(player.builds[0].payload), /Friendship Lv\. 10/);
 });
 
-test('PNG drawing includes only valid friendship and highlights level ten', async () => {
-  const messages = [];
-  const context = {
-    scale() {}, createLinearGradient() { return { addColorStop() {} }; },
-    fillRect() {}, fillText(value) { messages.push([value, this.fillStyle]); },
-  };
-  const original = globalThis.document;
-  try {
-    globalThis.document = { createElement: tag => tag === 'canvas'
-      ? { getContext: () => context, toDataURL: () => 'data:image/png;base64,' }
-      : { click() {} },
-    };
-    await downloadCard({ friendship: 10 });
-    assert.ok(messages.some(([label, color]) => label === '♥  Friendship Lv. 10' && color === '#e2c9ff'));
-    messages.length = 0;
-    await downloadCard({ friendship: null });
-    assert.ok(messages.every(([label]) => !label.includes('Friendship')));
-  } finally {
-    if (original === undefined) delete globalThis.document;
-    else globalThis.document = original;
-  }
+test('Shared card markup highlights only valid max friendship and links legacy snapshots to refresh', () => {
+  assert.match(personalCard({ friendship: 10 }), /friendship-max/);
+  assert.doesNotMatch(personalCard({ friendship: null }), /card-heart/);
+  const old = personalCard({ playerId: 'player-id', artifacts: { Flower: { name: 'Artifact' } } });
+  assert.match(old, /Main stat unavailable/);
+  assert.match(old, /#players\/player-id/);
+  assert.doesNotMatch(old, /0\.0 CV/);
 });
 
 test('personal cards use known art and honor optional masking settings', () => {
