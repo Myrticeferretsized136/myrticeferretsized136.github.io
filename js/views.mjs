@@ -171,11 +171,11 @@ function endgame(stats = {}) {
   const seconds = stygian?.seconds;
   const time = seconds == null ? null : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   const difficulty = stygian?.difficulty;
-  const medal = stygianModes[difficulty] ? difficulty : 4;
+  const medal = stygianModes[difficulty] ? difficulty : null;
   const cards = [
     ['Spiral Abyss', 'assets/icons/profile/Icon_Profile_Spiral_Abyss.webp', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
     ['Imaginarium Theater', 'assets/icons/profile/Icon_Profile_Imaginarium_Theater.webp', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stars', theater?.stars]]],
-    ['Stygian Onslaught', 'assets/icons/profile/Icon_Profile_Stygian_Onslaught.webp', [
+    ['Stygian Onslaught', medal ? `https://enka.network/ui/UI_LeyLineChallenge_Medal_${medal}.png` : 'assets/icons/profile/Icon_Profile_Stygian_Onslaught.webp', [
       ['Difficulty', difficulty == null ? null : stygianModes[difficulty] ?? `Tier ${difficulty}`], ['Completion time', time],
     ]],
   ];
