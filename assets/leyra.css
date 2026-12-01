@@ -237,3 +237,14 @@ dialog p { margin-block: 10px; }
 #profile-refresh { padding-inline: 0; align-items: center; }
 #profile-refresh button { min-width: 10rem; }
 #profile-refresh .form-status:empty { display: none; }
+
+.account-privacy, .danger-zone { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.danger-zone { border-top-color: #784052; }
+.destructive { background: #48232f; border-color: #9c5267; color: #ffceda; }
+.destructive:hover { background: #633044; color: #fff; }
+.privacy-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+#verified-accounts { list-style: none; padding: 0; }
+#verified-accounts li { display: grid; gap: .4rem; padding-block: .6rem; border-bottom: 1px solid var(--line); }
+#verified-accounts small { color: var(--muted); }
+.verified-label { color: var(--accent); font-weight: 650; margin-bottom: .6rem; }
+#account-deletion { margin-top: .5rem; }

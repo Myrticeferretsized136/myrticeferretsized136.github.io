@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#100e16">
   <title>Leyra · Beyond your build.</title>
   <link rel="icon" href="assets/leyra.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/leyra.css?v=20261201.5">
-  <script type="module" src="js/app.mjs?v=20261201.5"></script>
+  <link rel="stylesheet" href="assets/leyra.css?v=20261201.6">
+  <script type="module" src="js/app.mjs?v=20261201.6"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -68,6 +68,25 @@
         <button type="submit" class="button primary">Save showcase link</button>
       </form>
       <div id="account-linked" hidden><a id="account-linked-link">Open linked showcase</a><button type="button" class="button" id="account-unlink">Remove link</button></div>
+      <section class="account-privacy" aria-labelledby="ownership-title">
+        <h3 id="ownership-title">Verified Genshin accounts</h3>
+        <p>Verify ownership with a temporary code in your in-game signature.</p>
+        <form class="account-form" id="ownership-form">
+          <label>Genshin UID for verification<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
+          <div class="privacy-actions">
+            <button type="submit" class="button" value="challenge">Get verification code</button>
+            <button type="submit" class="button primary" value="verify" hidden>Verify signature</button>
+          </div>
+          <p id="ownership-proof" hidden></p>
+        </form>
+        <ul id="verified-accounts"></ul>
+        <form class="account-form" id="restore-showcase" hidden>
+          <p>Restore the public showcase with a fresh Enka import.</p>
+          <label>Genshin UID to restore<input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" required></label>
+          <button type="submit" class="button primary">Restore public showcase</button>
+        </form>
+        <p id="ownership-status" role="status"></p>
+      </section>
     </div>
     <div data-account-panel="refresh" hidden>
       <p id="account-refresh-description"></p>
@@ -78,6 +97,21 @@
         <label class="account-checkbox"><input type="checkbox" name="headerName">Show my Discord username in the navigation</label>
         <button type="submit" class="button primary">Save settings</button>
       </form>
+      <section class="danger-zone" aria-labelledby="danger-title">
+        <h3 id="danger-title">Danger Zone</h3>
+        <p>Delete your Leyra account, settings, and verified ownership associations. This action is permanent.</p>
+        <button type="button" class="button destructive" id="open-account-deletion">Delete Leyra Account</button>
+        <div id="account-deletion" hidden>
+          <p id="account-deletion-auth" role="status"></p>
+          <button type="button" class="button" id="account-reauth" hidden>Sign in again with Discord</button>
+          <form id="account-deletion-form" class="account-form" hidden>
+            <label class="account-checkbox"><input type="checkbox" name="remove">Also remove my verified public showcases and block future imports</label>
+            <label>Type DELETE to confirm<input name="confirm" pattern="DELETE" required autocomplete="off"></label>
+            <button type="submit" class="button destructive">Permanently delete my Leyra account</button>
+          </form>
+        </div>
+        <p id="account-deletion-status" role="status"></p>
+      </section>
     </div>
     <p id="account-action-status" role="status"></p>
   </dialog>

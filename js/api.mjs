@@ -1,6 +1,14 @@
 const endpoint = 'https://rtofktdkjdblvwozdwil.supabase.co/functions/v1/leyra';
 
 const messages = {
+  authentication_required: 'Sign in with Discord to continue.',
+  recent_auth_required: 'Sign in again with Discord before deleting your account.',
+  ownership_required: 'This action requires verified showcase ownership.',
+  already_verified: 'This showcase is already verified with another Leyra account.',
+  proof_not_found: 'Request a fresh verification code for this UID.',
+  signature_not_found: 'Enka has not reported the verification code in your public signature yet.',
+  deletion_pending: 'Account deletion is already in progress.',
+  account_delete_retry: 'Leyra could not finish deleting your account. Try Delete Leyra Account again.',
   invalid_uid: 'Enter a valid nine- or ten-digit Genshin Impact UID.',
   uid_required: 'Enter the matching UID once to enable refresh for this older profile.',
   uid_mismatch: 'That UID does not match the profile you are refreshing.',
@@ -16,10 +24,10 @@ const messages = {
   not_found: 'This profile or build is unavailable. You can try importing the profile from Players.',
 };
 
-export async function api(action, options = {}) {
+export async function api(action, options = {}, accessToken) {
   let response;
   try {
-    response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
       body: JSON.stringify({ action, ...options }), signal: AbortSignal.timeout(30000) });
   } catch {
     throw new Error('Leyra’s data service could not be reached. Please try again.');

@@ -37,3 +37,9 @@ Profile statistics and character friendship are optional Enka fields. The Theate
 [Enka cache guidance](https://github.com/EnkaNetwork/API-docs/blob/master/api.md#before-you-request) · [Enka privacy policy](https://enka.network/privacy-policy)
 
 The signed-in account menu stores an opaque showcase shortcut and an optional header-name preference in the current user's Supabase account. The shortcut grants no ownership privileges. Refresh Showcase opens the public profile at its Refresh Profile control.
+
+## Ownership and privacy
+
+Verified ownership is separate from the optional showcase shortcut. Leyra checks a one-time in-game signature code through Enka and stores verification privately. Unlinking drops ownership and its public badge. Removing a showcase also deletes public snapshot records and its encrypted UID. The opt-out keeps only the opaque profile ID and can be lifted by a verified owner through a fresh, intentional import.
+
+Account deletion requires a Discord session created in the last ten minutes and a typed confirmation. Auth deletion removes the account, sessions, preferences, verification challenges, and ownership links. A pending deletion preserves the user's original showcase choice for retries. Public showcase opt-outs survive account deletion.

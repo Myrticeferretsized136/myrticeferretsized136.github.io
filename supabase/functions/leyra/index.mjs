@@ -1,3 +1,4 @@
+import { accountRequest } from './account.mjs';
 import { leaderboardsEnabled } from '../../../js/features.mjs';
 import { gameMetadata } from '../../../js/game.mjs';
 import { regions, uidRegion } from '../../../js/regions.mjs';
@@ -35,7 +36,7 @@ async function decryptUid(id, stored) {
 const headers = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'content-type',
+  'Access-Control-Allow-Headers': 'content-type, authorization',
   'Cache-Control': 'no-store',
   'Content-Type': 'application/json; charset=utf-8',
   'X-Content-Type-Options': 'nosniff',
@@ -100,8 +101,54 @@ async function requestBody(request) {
   }
 }
 
-async function importShowcase(body, client) {
-  const refreshing = body.action === 'refresh' || body.id !== undefined;
+async function lookupEnka(uid, id, info = false) {
+  const globalPause = await database('leyra_limits?key=eq.upstream-pause&expires_at=gt.now&select=key');
+  if (globalPause.length || !(await limit('import-global', 20, 60))) return { error: 'upstream_busy', status: 429 };
+  const cooldown = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
+  if (cooldown.length) return { error: 'refresh_wait', status: 429, retryAt: cooldown[0].expires_at };
+
+  if (!(await limit(`uid:${id}`, 1, 60))) {
+    const active = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
+    return { error: 'refresh_wait', status: 429, retryAt: active[0]?.expires_at };
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch(`https://enka.network/api/uid/${uid}/${info ? '?info' : ''}`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'Leyra/0.2 (https://leyraindex.github.io/)' },
+      signal: AbortSignal.timeout(10000), redirect: 'error',
+    });
+  } catch {
+    return { error: 'upstream_unavailable', status: 502 };
+  }
+  if (!upstream.ok) {
+    const detail = await upstream.json().catch(() => null);
+    if (upstream.status === 429) {
+      const retryAfter = upstream.headers.get('retry-after');
+      const retry = Math.max(60, Number(retryAfter) || Math.ceil((Date.parse(retryAfter) - Date.now()) / 1000) || 0);
+      await database('leyra_limits', {
+        method: 'POST', prefer: 'resolution=merge-duplicates',
+        body: { key: 'upstream-pause', used: 1, expires_at: new Date(Date.now() + retry * 1000).toISOString() },
+      });
+    }
+    const error = enkaError(upstream.status, detail?.code);
+    return { error, status: [400, 404, 429].includes(upstream.status) ? upstream.status : 502 };
+  }
+  const raw = await upstream.json().catch(() => null);
+  if (!raw || !Number.isSafeInteger(raw.ttl) || raw.ttl < 0 || raw.ttl > 86400) {
+    return { error: 'upstream_unavailable', status: 502 };
+  }
+  const retryAt = new Date(Date.now() + Math.max(60, raw.ttl) * 1000).toISOString();
+  // Extend the cooldown even when the response contains no public showcase.
+  await database('leyra_limits', {
+    method: 'POST', prefer: 'resolution=merge-duplicates',
+    body: { key: `uid:${id}`, used: 1, expires_at: retryAt },
+  });
+  return { raw, retryAt };
+}
+
+async function importShowcase(body, client, restoreAccount = null) {
+  const refreshing = !restoreAccount && (body.action === 'refresh' || body.id !== undefined);
   let uid = body.uid;
   let id;
   if (refreshing) {
@@ -110,10 +157,11 @@ async function importShowcase(body, client) {
   } else {
     if (!uidRegion(uid)) return failure('invalid_uid', 400);
     id = await opaque('p', uid);
+    if (restoreAccount && id !== body.id) return failure('uid_mismatch', 400);
   }
   if (!(await limit(`import:${client}`, 5, 60))) return failure('rate_limited', 429);
   const blocked = await database(`leyra_opt_outs?profile_id=eq.${id}&select=profile_id`);
-  if (blocked.length) return failure('opted_out', 404);
+  if (blocked.length && !restoreAccount) return failure('opted_out', 404);
   const cached = await read('profile', id);
   if (refreshing && !cached) return failure('not_found', 404);
 
@@ -127,56 +175,17 @@ async function importShowcase(body, client) {
     uid = await decryptUid(id, stored);
     if (!uidRegion(uid) || await opaque('p', uid) !== id) return failure('service_unavailable', 503);
   }
-  if (!refreshing && cached) return send({ id, cached: true, nextRefreshAt: cached.nextRefreshAt });
+  if (!refreshing && !restoreAccount && cached) return send({ id, cached: true, nextRefreshAt: cached.nextRefreshAt });
   const reply = (error, status, details) => failure(error, status, { requiresUid: false, ...details });
   if (Date.parse(cached?.nextRefreshAt) > Date.now()) {
     return reply('refresh_wait', 429, { retryAt: cached.nextRefreshAt });
   }
-  const globalPause = await database('leyra_limits?key=eq.upstream-pause&expires_at=gt.now&select=key');
-  if (globalPause.length || !(await limit('import-global', 20, 60))) return reply('upstream_busy', 429);
-  const cooldown = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
-  if (cooldown.length) return reply('refresh_wait', 429, { retryAt: cooldown[0].expires_at });
-
   // Load metadata before Enka starts the showcase TTL clock.
   const metadata = await gameMetadata(true).catch(() => null);
   if (!metadata) return reply('build_data_unavailable', 503);
-  if (!(await limit(`uid:${id}`, 1, 60))) {
-    const active = await database(`leyra_limits?key=eq.uid:${id}&expires_at=gt.now&select=expires_at`);
-    return reply('refresh_wait', 429, { retryAt: active[0]?.expires_at });
-  }
-
-  let upstream;
-  try {
-    upstream = await fetch(`https://enka.network/api/uid/${uid}/`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Leyra/0.2 (https://leyraindex.github.io/)' },
-      signal: AbortSignal.timeout(10000), redirect: 'error',
-    });
-  } catch {
-    return reply('upstream_unavailable', 502);
-  }
-  if (!upstream.ok) {
-    const detail = await upstream.json().catch(() => null);
-    if (upstream.status === 429) {
-      const retryAfter = upstream.headers.get('retry-after');
-      const retry = Math.max(60, Number(retryAfter) || Math.ceil((Date.parse(retryAfter) - Date.now()) / 1000) || 0);
-      await database('leyra_limits', {
-        method: 'POST', prefer: 'resolution=merge-duplicates',
-        body: { key: 'upstream-pause', used: 1, expires_at: new Date(Date.now() + retry * 1000).toISOString() },
-      });
-    }
-    const error = enkaError(upstream.status, detail?.code);
-    return reply(error, upstream.status === 400 || upstream.status === 404 || upstream.status === 429 ? upstream.status : 502);
-  }
-  const raw = await upstream.json().catch(() => null);
-  if (!raw || !Number.isSafeInteger(raw.ttl) || raw.ttl < 0 || raw.ttl > 86400) {
-    return reply('upstream_unavailable', 502);
-  }
-  const retryAt = new Date(Date.now() + Math.max(60, raw.ttl) * 1000).toISOString();
-  // Extend the cooldown even when the response contains no public showcase.
-  await database('leyra_limits', {
-    method: 'POST', prefer: 'resolution=merge-duplicates',
-    body: { key: `uid:${id}`, used: 1, expires_at: retryAt },
-  });
+  const outcome = await lookupEnka(uid, id);
+  if (outcome.error) return reply(outcome.error, outcome.status, { retryAt: outcome.retryAt });
+  const { raw, retryAt } = outcome;
   if (raw.profileUnavailable) return reply('profile_unavailable', 404, { retryAt });
   if (!Array.isArray(raw.avatarInfoList) || !raw.avatarInfoList.length) return reply('showcase_unavailable', 404, { retryAt });
   const profile = normalizeShowcase(raw, uid, metadata);
@@ -185,10 +194,13 @@ async function importShowcase(body, client) {
   const portable = await Promise.all(builds.map(async build => ({
     ...build, id: await opaque('b', `${id}:${build.characterId}`),
   })));
-  const saved = await rpc('save_with_uid', {
+  const payload = {
     p_id: id, p_player: player, p_builds: portable, p_ttl: Math.max(60, raw.ttl),
     p_ciphertext: await encryptUid(id, uid),
-  });
+  };
+  const saved = restoreAccount
+    ? await rpc('restore_showcase', { ...payload, ...restoreAccount })
+    : await rpc('save_with_uid', payload);
   return saved ? send({ id, cached: false, nextRefreshAt: retryAt }) : failure('opted_out', 404);
 }
 
@@ -200,6 +212,10 @@ async function handle(request) {
   const body = await requestBody(request);
   if (!body) return failure('invalid_request', 400);
   const action = body.action;
+  if (action === 'account') return accountRequest(request, body, {
+    project, serviceKey, rpc, limit, opaque, lookupEnka, send, failure,
+    restore: (account, client) => importShowcase(body, client, account),
+  });
   if (action === 'leaderboard' && !leaderboardsEnabled) return failure('not_found', 404);
   if (!reads.has(action) && action !== 'import' && action !== 'refresh' && action !== 'remove') return failure('invalid_request', 400);
 
@@ -226,6 +242,7 @@ async function handle(request) {
   const offset = Number.isSafeInteger(body.offset) ? Math.min(100000, Math.max(0, body.offset)) : 0;
   const result = await read(action, id, query, sort, offset);
   if (result === null) return failure('not_found', 404);
+  if (action === 'profile') return send({ ...result, verified: await rpc('showcase_verified', { p_id: id }) });
   if (action === 'build' && !leaderboardsEnabled) {
     const { rank, topPercent, ...build } = result;
     return send(build);

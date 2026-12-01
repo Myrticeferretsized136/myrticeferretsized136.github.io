@@ -1,4 +1,5 @@
-import { connectAccountMenu } from './account-menu.mjs?v=20261201.5';
+import { api } from './api.mjs?v=20261201.6';
+import { connectAccountMenu } from './account-menu.mjs?v=20261201.6';
 import { icon } from './icons.mjs';
 
 const project = 'https://rtofktdkjdblvwozdwil.supabase.co';
@@ -71,6 +72,22 @@ export async function connectAccount() {
         render();
       }
     },
+    async privacyRequest(operation, options, owner) {
+      if (!user || user.id !== owner) throw new Error('Sign in with Discord to continue.');
+      const { data } = await auth.getSession();
+      if (!data.session || data.session.user.id !== owner) throw new Error('Sign in again with Discord.');
+      return api('account', { operation, ...options }, data.session.access_token);
+    },
+    reauthenticate: beginSignIn,
+    async accountDeleted() {
+      try {
+        await auth.signOut({ scope: 'local' });
+      } finally {
+        user = null;
+        render();
+        location.replace(redirectTo);
+      }
+    },
     async signOut(control) {
       control.disabled = true;
       showError('');
@@ -90,9 +107,8 @@ export async function connectAccount() {
   button.querySelector('.account-art').innerHTML = icon('discord');
   render();
   const callback = takeCallback();
-  button.addEventListener('click', async () => {
+  async function beginSignIn() {
     if (initializing) return;
-    if (user) return;
     if (!auth) {
       showError('Discord sign-in could not load. Reload Leyra and try again.');
       return;
@@ -109,7 +125,8 @@ export async function connectAccount() {
     } finally {
       button.disabled = false;
     }
-  });
+  }
+  button.addEventListener('click', () => { if (!user) void beginSignIn(); });
   button.disabled = true;
   try {
     const { default: sdk } = await import('./vendor/supabase.mjs');

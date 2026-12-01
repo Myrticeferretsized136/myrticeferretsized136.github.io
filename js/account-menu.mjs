@@ -1,3 +1,4 @@
+import { connectPrivacy } from './account-privacy.mjs';
 import { api } from './api.mjs?v=20261201.3';
 import { icon } from './icons.mjs?v=20261201.2';
 
@@ -27,7 +28,7 @@ function renderAvatar(target, avatar) {
   image.src = avatar;
 }
 
-export function connectAccountMenu({ update, signOut }) {
+export function connectAccountMenu({ update, signOut, privacyRequest, reauthenticate, accountDeleted }) {
   const nav = document.querySelector('#account-nav');
   const login = nav.querySelector('#discord-account');
   const controls = nav.querySelector('.account-controls');
@@ -41,6 +42,7 @@ export function connectAccountMenu({ update, signOut }) {
   const profileShortcut = dialog.querySelector('#account-linked-link');
   let user;
   let section;
+  const privacy = connectPrivacy(dialog, { privacyRequest, reauthenticate, accountDeleted, currentUser: () => user?.id });
   let busy = false;
 
   function setOpen(open, restoreFocus = false) {
@@ -78,6 +80,7 @@ export function connectAccountMenu({ update, signOut }) {
     status.textContent = '';
     renderDetails();
     if (!dialog.open) dialog.showModal();
+    if (view === 'link') void privacy.loadOwnership();
   }
 
   async function run(control, operation) {
@@ -162,6 +165,7 @@ export function connectAccountMenu({ update, signOut }) {
     controls.hidden = !user;
     login.hidden = Boolean(user);
     if (accountChanged) {
+      privacy.reset();
       setOpen(false);
       if (dialog.open) dialog.close();
     }

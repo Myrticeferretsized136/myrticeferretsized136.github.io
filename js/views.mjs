@@ -196,6 +196,7 @@ export function profile(player) {
   const title = player ? escapeText(player.name) : 'Player profile unavailable';
   return `<a class="back" href="#players">All players</a>${heading(title, player ? `${regionLabel(player.region)} server profile` : 'This profile is unavailable in the public directory.')}
     <section class="panel details">
+      ${player?.verified ? '<p class="verified-label">Verified showcase owner</p>' : ''}
       ${player?.namecard ? image(player.namecard, 'namecard') : ''}
       <div class="detail-intro">${image(player?.avatar, 'avatar')}
         ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Characters at Friendship Lv. 10', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt)]])}
