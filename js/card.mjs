@@ -1,11 +1,13 @@
 import { isGameAsset } from './game.mjs';
-import { personalCard } from './personal-card.mjs?v=20261201.9';
+import { personalCard } from './personal-card.mjs?v=20261201.13';
 
 const width = 1200;
-const height = 500;
-const stylesheet = new URL('../assets/build-card.css?v=20261201.9', import.meta.url);
+
+const stylesheet = new URL('../assets/build-card.css?v=20261201.13', import.meta.url);
 
 async function inlineImage(image) {
+  if (image.classList.contains('card-footer-brand')) return;
+  if (image.getAttribute('src') === 'assets/leyra.svg') { image.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="16" fill="#231c36" stroke="#483768" stroke-width="2"/><path d="M32 9c2.8 13.3 9.7 20.2 23 23-13.3 2.8-20.2 9.7-23 23-2.8-13.3-9.7-20.2-23-23 13.3-2.8 20.2-9.7 23-23Z" fill="#c6a9ff"/><path d="m32 23 9 9-9 9-9-9Z" fill="#241b37"/></svg>'); return; }
   const sources = [image.getAttribute('src'), ...(image.dataset.portraitFallback ?? '').split(' ')];
   for (const source of sources.filter(isGameAsset)) {
     try {
@@ -48,6 +50,9 @@ export async function downloadCard(build, settings) {
   frame.style.width = `${width}px`;
   await Promise.all([...frame.querySelectorAll('img')].map(inlineImage));
 
+  frame.style.position = 'absolute'; frame.style.left = '-10000px'; document.body.append(frame);
+  const height = Math.ceil(frame.getBoundingClientRect().height);
+  frame.remove(); frame.style.position = ''; frame.style.left = '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width} ${height}"><foreignObject width="${width}" height="${height}">${new XMLSerializer().serializeToString(frame)}</foreignObject></svg>`;
   const rendered = new Image();
   rendered.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
