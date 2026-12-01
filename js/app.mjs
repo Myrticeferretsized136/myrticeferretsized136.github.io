@@ -1,5 +1,5 @@
 import { clearShowcase, loadBuild, loadShowcase } from './showcase-cache.mjs';
-import { characterSelector, personalCard } from './personal-card.mjs?v=20261201.9';
+import { characterSelector, personalCard } from './personal-card.mjs?v=20261201.13';
 import { leaderboardsEnabled } from './features.mjs';
 import { connectProfileRefresh } from './profile-refresh.mjs';
 import { looksLikeUid } from './regions.mjs';
@@ -9,8 +9,8 @@ import { api } from './api.mjs?v=20261201.7';
 import { isPublicId } from './data.mjs?v=20261201.9';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
-import { downloadCard } from './card.mjs?v=20261201.9';
-import * as views from './views.mjs?v=20261201.9';
+import { downloadCard } from './card.mjs?v=20261201.13';
+import * as views from './views.mjs?v=20261201.13';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
