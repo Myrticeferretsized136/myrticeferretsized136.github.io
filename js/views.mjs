@@ -1,4 +1,4 @@
-import { personalCard, characterSelector } from './personal-card.mjs?v=20261201.9';
+import { personalCard, characterSelector } from './personal-card.mjs?v=20261201.13';
 import { leaderboardsEnabled } from './features.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
