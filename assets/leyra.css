@@ -178,3 +178,13 @@ dialog p { margin-block: 10px; }
 .compact-card .facts { clear: both; margin-bottom: 0; }
 .character-card .character-art { object-fit: contain; background: var(--raised); padding: .5rem; }
 .character-card .character-art.image-placeholder { padding: 0; }
+
+.discord { min-width: 0; max-width: min(42vw, 202px); }
+.account-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-art { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.account-art img { border-radius: 50%; }
+.auth-status:empty { display: none; }
+.auth-status { padding-bottom: .65rem; color: var(--accent); font-size: .875rem; }
+.account-list button:not(:disabled) { cursor: pointer; }
+.account-list button:hover, .account-list button[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
+#account-detail { border-top: 1px solid var(--line); margin-top: .65rem; padding-top: .65rem; }

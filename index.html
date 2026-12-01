@@ -19,8 +19,9 @@
       <nav id="navigation" aria-label="Main navigation">
         <a href="#home">Home</a><a href="#players">Players</a><a href="#characters">Characters</a><a href="#leaderboards">Leaderboards</a><a href="#changelog">Changelog</a><a href="#about">About</a>
       </nav>
-      <button class="button discord" type="button" aria-haspopup="dialog"><span data-icon="discord" aria-hidden="true"></span><span>Discord sign-in</span></button>
+      <button id="discord-account" class="button discord" type="button" disabled><span class="account-art" aria-hidden="true"></span><span class="account-name">Discord sign-in</span></button>
     </div>
+    <p id="auth-status" class="shell auth-status" role="status"></p>
   </header>
   <main class="shell" id="content" tabindex="-1">
     <noscript><h1>Beyond your build.</h1><p>Enable JavaScript to browse Leyra.</p></noscript>
@@ -34,14 +35,14 @@
   </footer>
   <dialog id="account" aria-labelledby="account-title">
     <form method="dialog" class="dialog-close"><button type="submit" class="button" aria-label="Close account menu">×</button></form>
-    <h2 id="account-title">Discord sign-in</h2>
-    <p>Sign-in and Genshin UID linking are unavailable in this alpha. Public profiles can be browsed as a guest when indexing is available.</p>
+    <h2 id="account-title">Discord account</h2>
     <ul class="account-list">
-      <li><button type="button" disabled>My Profile</button></li>
-      <li><button type="button" disabled>Settings</button></li>
-      <li><button type="button" disabled>Link Genshin UID</button></li>
-      <li><button type="button" disabled>Sign Out</button></li>
+      <li><button type="button" data-account-section="profile" aria-pressed="true">My Profile</button></li>
+      <li><button type="button" data-account-section="settings" aria-pressed="false">Settings</button></li>
+      <li><button type="button" data-account-section="linking" aria-pressed="false">Link Genshin UID</button></li>
+      <li><button type="button" id="account-sign-out">Sign Out</button></li>
     </ul>
+    <section id="account-detail" aria-live="polite"><h3>My Profile</h3><p></p></section>
   </dialog>
 </body>
 </html>

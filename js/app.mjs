@@ -1,3 +1,4 @@
+import { connectAccount } from './auth.mjs';
 import { api } from './api.mjs';
 import { isPublicId } from './data.mjs';
 import { catalogue } from './game.mjs';
@@ -8,7 +9,6 @@ import * as views from './views.mjs';
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
 const toggle = document.querySelector('.mobile-toggle');
-const account = document.querySelector('#account');
 const pages = ['home', 'players', 'characters', 'leaderboards', 'changelog', 'about'];
 let pendingSearch = '';
 let routeVersion = 0;
@@ -246,11 +246,10 @@ content.addEventListener('error', event => {
     event.target.replaceWith(placeholder);
   }
 }, true);
-document.querySelector('.discord').addEventListener('click', () => account.showModal());
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   content.focus();
 });
-document.querySelector('[data-icon="discord"]').innerHTML = icon('discord');
+void connectAccount();
 window.addEventListener('hashchange', () => void route(true));
 void route();

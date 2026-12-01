@@ -20,6 +20,8 @@ The production project is `rtofktdkjdblvwozdwil`. From the project root, use `su
 3. Rankings only include valid five-artifact builds from active snapshots. Ties use SQL competition ranking. Top percentage is rank divided by the full eligible population, rounded up to one decimal place. Search does not change the population.
 4. Use **Request removal** on a profile to submit it for review. In the Supabase SQL editor, review `public.leyra_removal_requests`. After verifying ownership or eligibility outside the guest endpoint, run `select public.leyra_approve_removal('<opaque-profile-id>');` to remove the snapshot and prevent re-import.
 
-Enka documents caching by TTL. Verify retention and redistribution permission with Enka before enabling a long-term archive. Discord sign-in and damage rankings are outside this release.
+Enka documents caching by TTL. Verify retention and redistribution permission with Enka before enabling a long-term archive. Discord sign-in uses Supabase PKCE. The Leyra root URL must be in Supabase’s redirect allowlist. Genshin UID linking requires a future ownership verification flow.
 
 [Enka API documentation](https://github.com/EnkaNetwork/API-docs) · [Supabase Edge Function settings](https://supabase.com/docs/guides/functions/function-configuration)
+
+The browser loads the pinned Supabase SDK from `js/vendor/supabase.mjs`. To update it, install the exact new version, copy the package's UMD build and LICENSE, and append `export default supabase;` to the JavaScript file.
