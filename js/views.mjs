@@ -11,7 +11,7 @@ const url = (section, id) => isPublicId(id) ? `#${section}/${encodeURIComponent(
 const empty = (glyph, title, detail) => `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${title}</strong><p>${detail}</p></div>`;
 const heading = (title, detail) => `<div class="page-heading"><h1>${title}</h1><p>${detail}</p></div>`;
 const search = (label, placeholder) => `<label class="input-wrap">${icon('search')}<span class="sr-only">${label}</span><input name="search" type="search" placeholder="${placeholder}" autocomplete="off" spellcheck="false"></label>`;
-const select = (name, label, options) => `<label class="select-label"><span>${label}</span><select name="${name}">${Object.entries(options).map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}</select></label>`;
+const select = (name, label, options) => `<label class="select-label"><span>${label}</span><select name="${name}">${Object.entries(options).sort(([a], [b]) => Number(Boolean(a)) - Number(Boolean(b))).map(([value, name]) => `<option value="${value}">${name}</option>`).join('')}</select></label>`;
 
 function image(source, className) {
   return isGameAsset(source)
