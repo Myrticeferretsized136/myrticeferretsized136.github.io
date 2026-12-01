@@ -10,8 +10,8 @@ const themes = {
   Electro: ['#edd3ff', '#7546a4', '#292041'],
   Dendro: ['#e1ffa3', '#5b7d29', '#27351b'],
   Hydro: ['#c5edff', '#2876aa', '#192d47'],
-  Pyro: ['#ffdcc0', '#af4c35', '#442326'],
-  Cryo: ['#cdfaff', '#3c7f9b', '#25374f'],
+  Pyro: ['#ffdcc0', '#9d263c', '#32121e'],
+  Cryo: ['#cdfaff', '#285c94', '#202345'],
 };
 const statIcons = {
   'Max HP': 'heart', ATK: 'sword', DEF: 'shield', 'Elemental Mastery': 'spark',
@@ -94,7 +94,7 @@ export function personalCard(build, settings) {
       ${weapon ? `<div class="card-weapon">${asset(weapon.icon, 'card-weapon-icon')}<div><strong>${cardText(weapon.name)}</strong>
         <p>${[weapon.level != null ? `Lv. ${cardText(weapon.level)}` : null, weapon.refinement != null ? `R${cardText(weapon.refinement)}` : null].filter(Boolean).join(' · ')}</p></div></div>`
         : '<p class="card-unavailable">Weapon unavailable</p>'}
-      ${data.stats?.length ? statList(data.stats, data.stats.length > 11 ? 'card-stats card-stats-dense' : 'card-stats', true) : '<p class="card-unavailable">Stats unavailable</p>'}
+      ${data.stats?.length ? statList(data.stats.filter(([label, value]) => label !== 'Healing Bonus' || !/^0(?:\.0+)?%?$/.test(String(value))), data.stats.length > 11 ? 'card-stats card-stats-dense' : 'card-stats', true) : '<p class="card-unavailable">Stats unavailable</p>'}
       ${data.setBonuses?.length ? `<ul class="card-sets">${data.setBonuses.map(name => `<li>${icon('spark')}${cardText(name)}</li>`).join('')}</ul>`
         : '<p class="card-unavailable">No set bonuses reported</p>'}
     </div>
