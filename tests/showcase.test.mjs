@@ -1,10 +1,11 @@
+import { downloadCard } from '../js/card.mjs';
 import { uidRegion } from '../js/regions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artifactCV, artifactRating, buildCV, rankBuilds, slots } from '../js/cv.mjs';
 import { gameAsset, characterRecord } from '../js/game.mjs';
 import { enkaError, normalizeShowcase } from '../supabase/functions/leyra/enka.mjs';
-import { build, playerResults, rankedResults } from '../js/views.mjs';
+import { build, profile, playerResults, rankedResults } from '../js/views.mjs';
 
 const uid = '700000001';
 const character = { NameTextMapHash: 1, QualityType: 'QUALITY_ORANGE', WeaponType: 'WEAPON_SWORD_ONE_HAND',
@@ -80,4 +81,55 @@ test('views escape names, include fallback art and generate opaque links', () =>
   assert.doesNotMatch(rendered, new RegExp(uid));
   assert.match(playerResults({ rows: [], total: 40 }, 20), /Page 2 of 2/);
   assert.match(rankedResults({ rows: [], total: 0, eligible: 0 }, 0, {}), /0 eligible ranked builds/);
+});
+
+test('profile normalization preserves reported stats, zero values and optional friendship', () => {
+  const payload = fixture();
+  Object.assign(payload.playerInfo, {
+    worldLevel: 0, finishAchievementNum: 0, fetterCount: 0,
+    towerFloorIndex: 12, towerLevelIndex: 3, towerStarIndex: 36,
+    theaterActIndex: 10, theaterModeIndex: 134, theaterStarIndex: 5,
+    stygianIndex: 4, stygianSeconds: 221,
+  });
+  payload.avatarInfoList[0].fetterInfo = { expLevel: 10 };
+  const player = normalizeShowcase(payload, uid, metadata);
+  assert.deepEqual(player.stats, {
+    worldLevel: 0, achievements: 0, maxFriendship: 0,
+    abyss: { floor: 12, chamber: 3, stars: 36 },
+    theater: { act: 10, mode: 134, stars: 5 },
+    stygian: { difficulty: 4, seconds: 221 },
+  });
+  assert.equal(player.builds[0].payload.friendship, 10);
+  assert.equal(normalizeShowcase(fixture(), uid, metadata).builds[0].payload.friendship, null);
+  const updatedAt = '2026-12-01T10:00:00Z';
+  const nextRefreshAt = '2026-12-01T10:05:00Z';
+  const html = profile({ ...player, updatedAt, nextRefreshAt, showcase: [player.builds[0].payload] });
+  assert.match(html, /Spiral Abyss[\s\S]*Imaginarium Theater[\s\S]*Menacing[\s\S]*3m 41s[\s\S]*Character showcase/);
+  assert.match(html, /Next Refresh Available/);
+  assert.match(html, /friendship-max/);
+  assert.doesNotMatch(html, /Snapshot expires/);
+  assert.doesNotMatch(profile({ name: 'Legacy fixture' }), /undefined/);
+  assert.match(build(player.builds[0].payload), /Friendship Lv\. 10/);
+});
+
+test('PNG drawing includes only valid friendship and highlights level ten', () => {
+  const messages = [];
+  const context = {
+    fillRect() {}, fillText(value) { messages.push([value, this.fillStyle]); },
+  };
+  const original = globalThis.document;
+  try {
+    globalThis.document = { createElement: tag => tag === 'canvas'
+      ? { getContext: () => context, toDataURL: () => 'data:image/png;base64,' }
+      : { click() {} },
+    };
+    downloadCard({ friendship: 10 });
+    assert.ok(messages.some(([label, color]) => label === '♥  Friendship Lv. 10' && color === '#e2c9ff'));
+    messages.length = 0;
+    downloadCard({ friendship: null });
+    assert.ok(messages.every(([label]) => !label.includes('Friendship')));
+  } finally {
+    if (original === undefined) delete globalThis.document;
+    else globalThis.document = original;
+  }
 });

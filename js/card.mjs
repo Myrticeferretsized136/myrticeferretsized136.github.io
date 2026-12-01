@@ -1,6 +1,7 @@
+import { friendshipLevel } from './friendship.mjs';
 import { regionLabel } from './regions.mjs';
 import { artifactCV, buildCV, slots } from './cv.mjs';
-import { publicUid } from './data.mjs';
+import { publicUid } from './data.mjs?v=20261201.2';
 
 export function downloadCard(build) {
   const canvas = document.createElement('canvas');
@@ -31,6 +32,10 @@ export function downloadCard(build) {
     paint(item?.name ?? '—', 182, y, 19, '#f5effa', 500, 530);
     paint(cv === null ? '—' : `${cv.toFixed(1)} CV`, 749, y, 19, '#c8acfa', 700, 140);
   });
+  const friendship = friendshipLevel(build.friendship);
+  if (friendship !== null) {
+    paint(`♥  Friendship Lv. ${friendship}`, 56, 548, 19, friendship === 10 ? '#e2c9ff' : '#c8acfa', friendship === 10 ? 750 : 550);
+  }
   paint('Beyond your build.  ·  leyraindex.github.io', 56, 583, 17, '#b0a7bb');
   const download = document.createElement('a');
   download.href = canvas.toDataURL('image/png');

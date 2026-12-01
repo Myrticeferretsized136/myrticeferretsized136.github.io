@@ -1,4 +1,5 @@
 const paths = {
+  heart: '<path fill="currentColor" stroke="none" d="M12 21 3.8 13A5.2 5.2 0 0 1 11.2 5.6l.8.8.8-.8a5.2 5.2 0 0 1 7.4 7.4Z"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   users: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-4"/>',
   builds: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',

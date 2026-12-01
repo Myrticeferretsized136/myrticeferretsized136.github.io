@@ -1,9 +1,10 @@
+import { friendshipLevel } from './friendship.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
 import { artifactCV, artifactRating, buildCV } from './cv.mjs';
-import { isPublicId, publicUid, release, previousRelease } from './data.mjs';
+import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.2';
 import { isGameAsset } from './game.mjs';
-import { icon } from './icons.mjs';
+import { icon } from './icons.mjs?v=20261201.2';
 
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeText = value => String(value ?? '—').replace(/[&<>"']/g, char => entities[char]);
@@ -124,10 +125,15 @@ export function playerResults({ rows, total }, offset) {
     empty('users', 'No matching profiles', 'Try another player name or import a public showcase.')) + pagination(total, offset);
 }
 
+function friendshipBadge(value) {
+  const level = friendshipLevel(value);
+  return level === null ? '' : `<span class="friendship${level === 10 ? ' friendship-max' : ''}">${icon('heart')} Friendship Lv. ${level}</span>`;
+}
+
 function characterCards(characters, section) {
   return characters.map(character => `<a class="character-card" href="${url(section, character.id)}">
     ${image(character.artwork, 'character-art')}
-    <div><strong>${escapeText(character.name)}</strong><small>${[character.element, character.weaponType, character.rarity && `${character.rarity}★`].filter(Boolean).map(escapeText).join(' · ')}</small></div>
+    <div><strong>${escapeText(character.name)}</strong><small>${[character.element, character.weaponType, character.rarity && `${character.rarity}★`].filter(Boolean).map(escapeText).join(' · ')}</small>${friendshipBadge(character.friendship)}</div>
   </a>`).join('');
 }
 
@@ -161,14 +167,39 @@ function facts(entries) {
   return `<dl class="facts">${rows}</dl>`;
 }
 
+const stygianModes = [null, 'Normal', 'Advancing', 'Hard', 'Menacing', 'Fearless', 'Dire'];
+
+function endgame(stats = {}) {
+  const { abyss, theater, stygian } = stats;
+  const seconds = stygian?.seconds;
+  const time = seconds == null ? null : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  const difficulty = stygian?.difficulty;
+  const medal = stygianModes[difficulty] ? difficulty : 4;
+  const cards = [
+    ['Spiral Abyss', '/img/abyss.png', [['Floor', abyss?.floor], ['Chamber', abyss?.chamber], ['Stars', abyss?.stars]]],
+    ['Imaginarium Theater', '/ui/UI_Icon_Tower_Star1.png', [['Completed act', theater?.act], ['Reported mode', theater?.mode], ['Stars', theater?.stars]]],
+    ['Stygian Onslaught', `/ui/UI_LeyLineChallenge_Medal_${medal}.png`, [
+      ['Difficulty', difficulty == null ? null : stygianModes[difficulty] ?? `Tier ${difficulty}`], ['Completion time', time],
+    ]],
+  ];
+  return `<section class="endgame" aria-labelledby="endgame-title">
+    <h2 id="endgame-title">Endgame</h2>
+    <div class="endgame-grid">${cards.map(([name, artwork, values]) => `<article class="endgame-card">
+      <h3><img class="endgame-icon" data-fallback src="https://enka.network${artwork}" loading="lazy" alt="" referrerpolicy="no-referrer"> ${name}</h3>
+      ${facts(values)}
+    </article>`).join('')}</div>
+  </section>`;
+}
+
 export function profile(player) {
   const title = player ? escapeText(player.name) : 'Player profile unavailable';
   return `<a class="back" href="#players">All players</a>${heading(title, player ? `${regionLabel(player.region)} server profile` : 'This profile is unavailable in the public directory.')}
     <section class="panel details">
       ${player?.namecard ? image(player.namecard, 'namecard') : ''}
       <div class="detail-intro">${image(player?.avatar, 'avatar')}
-        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['Last update', timestamp(player?.updatedAt)], ['Snapshot expires', timestamp(player?.expiresAt)]])}
+        ${facts([['Public UID', publicUid(player?.uidLastFour)], ['Server', regionLabel(player?.region)], ['Adventure Rank', player?.rank], ['World Level', player?.stats?.worldLevel], ['Achievements', player?.stats?.achievements], ['Characters at Friendship Lv. 10', player?.stats?.maxFriendship], ['Last Updated', timestamp(player?.updatedAt)], ['Next Refresh Available', timestamp(player?.nextRefreshAt ?? player?.expiresAt)]])}
       </div>
+      ${player ? endgame(player.stats) : ''}
       <h2>Character showcase</h2>
       ${player?.showcase?.length ? `<div class="character-grid">${characterCards(player.showcase, 'builds')}</div>`
         : empty('builds', 'No public builds available', 'Public character builds appear here once they’re indexed.')}
@@ -212,6 +243,7 @@ export function build(build) {
     <div class="detail-grid">
       <section class="panel details">
         ${image(build.portrait ?? build.artwork, 'build-portrait')}
+        ${friendshipBadge(build.friendship)}
         ${facts([['Element', build.element], ['Level', build.level], ['Constellations', build.constellations],
           ['Weapon', build.weapon?.name], ['Refinement', build.weapon?.refinement], ['Weapon level', build.weapon?.level]])}
         ${build.weapon ? gameDetails(`${image(build.weapon.icon, 'avatar')}<span>${escapeText(build.weapon.name)}</span>`,
@@ -255,6 +287,7 @@ export function build(build) {
         <p class="eyebrow"><img src="assets/leyra.svg" width="32" height="32" alt=""> Leyra</p>
         ${image(build.portrait ?? build.artwork, 'card-portrait')}
         <h2 id="card-title">${escapeText(build.name)}</h2><p>${player}</p>
+        ${friendshipBadge(build.friendship)}
         ${facts([['Level', build.level], ['Element', build.element], ['Weapon', build.weapon?.name], ['Artifact CV', score]])}
       </div>
       <button class="button primary" id="export-card">Download PNG</button>

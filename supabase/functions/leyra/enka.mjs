@@ -95,6 +95,7 @@ function avatarBuild(avatar, metadata) {
   });
   const payload = {
     ...character, characterId: character.id, artwork, level, constellations, weapon, talents, stats, artifacts,
+    friendship: integer(avatar.fetterInfo?.expLevel, 1, 10),
     constellationIcons: (entry.Consts ?? []).map(gameAsset),
     setBonuses: [...sets].filter(([, count]) => count >= 2).map(([name, count]) => `${count >= 4 ? 4 : 2}-piece · ${name}`),
   };
@@ -117,6 +118,25 @@ export function normalizeShowcase(response, uid, metadata) {
     region: uidRegion(uid),
     name: player.nickname.replaceAll(uid, `XXXXX${uid.slice(-4)}`).slice(0, 80).trim() || 'Unnamed player',
     rank: integer(player.level, 1, 60),
+    stats: {
+      worldLevel: integer(player.worldLevel, 0, 99),
+      achievements: integer(player.finishAchievementNum, 0, 99999),
+      maxFriendship: integer(player.fetterCount, 0, 9999),
+      abyss: {
+        floor: integer(player.towerFloorIndex, 1, 99),
+        chamber: integer(player.towerLevelIndex, 1, 99),
+        stars: integer(player.towerStarIndex, 0, 999),
+      },
+      theater: {
+        act: integer(player.theaterActIndex, 1, 99),
+        mode: integer(player.theaterModeIndex, 1, 99999),
+        stars: integer(player.theaterStarIndex, 0, 999),
+      },
+      stygian: {
+        difficulty: integer(player.stygianIndex, 1, 99),
+        seconds: integer(player.stygianSeconds, 1, 86400),
+      },
+    },
     avatar: gameAsset(metadata.pfps?.[player.profilePicture?.id]?.IconPath) ??
       gameAsset(metadata.avatars[player.profilePicture?.avatarId]?.SideIconName),
     namecard: gameAsset(metadata.namecards?.[player.nameCardId ?? player.namecardId]?.Icon),

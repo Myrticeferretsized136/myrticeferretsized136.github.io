@@ -32,6 +32,7 @@ export const release = {
   changes: {
     Showcase: ['Character build cards with an optional branded PNG export.', 'Artifact CV breakdowns use substats only.', 'Enka Tooltips v2 adds Genshin equipment, talent, and constellation details.'],
     Catalogue: ['Search by character name and filter by element, weapon type, and rarity.'],
+    Profiles: ['Endgame progress, account statistics, and character friendship badges.'],
     Account: ['Discord sign-in with persistent Supabase sessions and an account menu.'],
     Index: ['Global UID imports with TTL-bound visibility and regional filters for per-character CV rankings.'],
   },

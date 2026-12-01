@@ -197,3 +197,14 @@ dialog p { margin-block: 10px; }
 .game-tooltip p:empty { display: none; }
 .game-tooltip p { padding: .65rem; font-size: .875rem; }
 .game-tooltip iframe { width: 100%; height: min(340px, calc(100dvh - 95px)); border: 0; display: block; }
+
+.endgame { margin-block: 1rem 1.25rem; }
+.endgame-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: .65rem; margin-top: .65rem; }
+.endgame-card { min-width: 0; padding: .65rem .75rem; background: var(--raised); border: 1px solid var(--line); border-radius: 9px; }
+.endgame-card h3 { display: flex; align-items: center; gap: .5rem; font-size: .9rem; }
+.endgame-card .facts { margin: .35rem 0 0; font-size: .875rem; }
+.endgame-card .facts > div:last-child { border-bottom: 0; }
+.endgame-icon { width: 28px; height: 28px; flex: 0 0 28px; object-fit: contain; }
+.friendship { display: inline-flex; gap: .28rem; align-items: center; margin-top: .4rem; color: var(--accent); font-size: .8rem; }
+.friendship svg { width: 15px; height: 15px; }
+.friendship-max { padding: .13rem .38rem; background: var(--dim-accent); border-radius: 5px; font-weight: 720; color: #e2c9ff; }

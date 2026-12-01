@@ -29,3 +29,7 @@ The browser loads the pinned Supabase SDK from `js/vendor/supabase.mjs`. To upda
 Enka Tooltips v2 and Project Amber run in an opaque sandboxed frame with a restricted Content Security Policy. The frame receives only game item IDs and levels. The published embed instructions do not identify an exact supported game patch.
 
 UID region mapping follows verified Genshin prefixes. Nine-digit prefixes 1–3 are mainland official, 5 is Bilibili, 6 is America, 7 is Europe, 8 is Asia, and 9 is TW/HK/MO. Ten-digit prefix 18 is Asia. Enka determines whether a specific account or showcase can be retrieved.
+
+Profile statistics and character friendship are optional Enka fields. The Theater card shows Enka's numeric mode when a named difficulty mapping cannot be verified. Enka's public API guide covers TTL caching and rate limits. Its published privacy policy describes Enka's own practices. Neither source confirms permission for Leyra to retain and publicly redistribute identifiable showcases indefinitely, so this release keeps TTL-bound retention.
+
+[Enka cache guidance](https://github.com/EnkaNetwork/API-docs/blob/master/api.md#before-you-request) · [Enka privacy policy](https://enka.network/privacy-policy)
