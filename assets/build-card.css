@@ -249,3 +249,6 @@
 .card-character-info{bottom:.15cqw;left:1.5cqw;right:5.5cqw;}
 .card-constellations{inset:auto auto 10cqw 1.8cqw;flex-direction:column;gap:.45cqw;}
 @container (max-width:820px){.card-character-info{bottom:2px}.card-constellations{inset:auto auto 96px 15px;flex-direction:column;gap:4px}}
+
+.card-constellations{bottom:13cqw;}
+@container (max-width:820px){.card-constellations{bottom:112px}}
