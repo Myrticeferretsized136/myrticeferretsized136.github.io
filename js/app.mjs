@@ -9,7 +9,7 @@ import { api } from './api.mjs?v=20261201.7';
 import { isPublicId } from './data.mjs?v=20261201.9';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
-import { downloadCard } from './card.mjs?v=20261202.25';
+import { downloadCard } from './card.mjs?v=20261202.27';
 import * as views from './views.mjs?v=20261202.24';
 
 const content = document.querySelector('#content');
