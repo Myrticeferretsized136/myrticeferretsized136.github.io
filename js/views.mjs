@@ -193,7 +193,7 @@ export function profile(player) {
   return `<a class="back" href="#players">All players</a>${player ? '' : heading(title, 'This profile is unavailable in the public directory.')}
     <section class="panel details">
       ${player?.verified ? '<p class="verified-label">Verified showcase owner</p>' : ''}
-      ${player?.namecard ? image(player.namecard, 'namecard') : ''}
+      <div class="uid-banner ${player?.namecard ? 'has-namecard' : ''}">${player?.namecard ? image(player.namecard, 'namecard') : ''}
       <div class="uid-profile-header">
       <div class="uid-profile-identity">${image(player?.avatar, 'avatar')}<div><h1>${title}</h1><p>${escapeText(regionLabel(player?.region))} · ${publicUid(player?.uidLastFour)}</p></div></div>
       ${player ? `<form class="filters uid-form" id="profile-refresh">
@@ -203,6 +203,7 @@ export function profile(player) {
         <span class="uid-last-updated">Last updated: ${escapeText(timestamp(player.updatedAt))}</span><button type="submit" class="button primary" id="refresh-profile">Refresh</button>
         <p class="form-status" role="status"></p>
       </form>` : ''}
+      </div>
       </div>
       <div class="uid-profile-stats">${[['Adventure Rank',player?.rank,'AR'],['World Level',player?.stats?.worldLevel,'WL'],['Achievements',player?.stats?.achievements,'Achievement'],['Max Friendship',player?.stats?.maxFriendship,'Friendship_Level']].map(([label,value,symbol])=>`<div><span class="uid-stat-icon" aria-hidden="true">${symbol === 'AR' || symbol === 'WL' ? symbol : `<img src="assets/icons/profile/Icon_Profile_${symbol}.webp" alt="" width="24" height="24">`}</span><strong>${escapeText(value == null ? '—' : new Intl.NumberFormat('en-GB').format(value))}</strong><span>${label}</span></div>`).join('')}</div>
       ${player ? endgame(player.stats) : ''}
