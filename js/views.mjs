@@ -179,8 +179,8 @@ function endgame(stats = {}) {
       ['Difficulty', difficulty == null ? null : stygianModes[difficulty] ?? `Tier ${difficulty}`], ['Completion time', time],
     ]],
   ];
-  return `<section class="endgame" aria-labelledby="endgame-title">
-    <h2 id="endgame-title">Endgame</h2>
+  return `<section class="endgame" aria-label="Endgame statistics">
+
     <div class="endgame-grid">${cards.map(([name, artwork, values]) => `<article class="endgame-card">
       <h3><img class="endgame-icon" data-fallback src="${artwork}" loading="lazy" alt="" referrerpolicy="no-referrer"> ${name}</h3>
       ${name === 'Stygian Onslaught' && medal ? `<dl class="facts">${values.map(([label,value]) => `<div><dt>${escapeText(label)}</dt><dd>${label === 'Difficulty' ? `<span class="endgame-rank"><img src="https://enka.network/ui/UI_LeyLineChallenge_Medal_${medal}.png" alt="" width="24" height="24" referrerpolicy="no-referrer">${escapeText(value)}</span>` : escapeText(value)}</dd></div>`).join('')}</dl>` : facts(values)}
