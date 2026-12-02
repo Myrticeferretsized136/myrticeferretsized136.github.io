@@ -299,3 +299,5 @@ dialog p { margin-block: 10px; }
 
 /* Compact native horizontal scrollbar for character builds */
 .profile-character-strip>button[data-scroll]{display:none}.profile-character-strip nav.character-selector{scrollbar-width:thin;scrollbar-color:#777080 transparent;padding-bottom:12px}.profile-character-strip nav::-webkit-scrollbar{display:block;height:5px}.profile-character-strip nav::-webkit-scrollbar-track{background:transparent}.profile-character-strip nav::-webkit-scrollbar-thumb{background:#777080;border-radius:8px}.profile-character-strip nav::-webkit-scrollbar-thumb:hover{background:#a69ab8}
+
+.uid-last-updated{font-size:12px;color:#b9aecb;white-space:nowrap;margin-right:8px}.uid-profile-header #profile-refresh{border-bottom:0}.uid-profile-stats{margin-bottom:20px}@media(max-width:560px){.uid-last-updated{white-space:normal;margin-right:0}}
