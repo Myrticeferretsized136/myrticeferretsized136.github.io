@@ -164,7 +164,7 @@ dialog p { margin-block: 10px; }
 .pager { padding: .75rem 1rem; justify-content: space-between; }
 .actions { margin-block: 0 1rem; }
 .actions [role="status"] { font-size: .875rem; color: var(--muted); }
-.namecard { display: block; width: 100%; height: auto; max-height: 240px; margin-bottom: .75rem; border-radius: 8px; object-fit: contain; object-position: center; background: #17141f; }
+.namecard { display:block; width:100%; height:clamp(120px, 20vw, 220px); margin-bottom:.75rem; border-radius:8px; object-fit:cover; object-position:center 45%; }
 .build-portrait { display: block; width: 100%; height: clamp(145px, 27vw, 260px); object-fit: contain; background: var(--raised); border-radius: 8px; }
 .build-portrait.image-placeholder { display: grid; }
 .icon-list { display: grid; list-style: none; padding: 0; gap: .4rem; }
