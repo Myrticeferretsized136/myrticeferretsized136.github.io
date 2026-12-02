@@ -238,3 +238,10 @@
 .card-equipment-heading strong { font-size:2cqw; }
 .card-footer-brand { font-size:1.3cqw; }
 }
+
+/* Character identity and constellation strip */
+.card-character-info{inset:auto 5.5cqw 1.2cqw 1.5cqw;padding:.7cqw;background:linear-gradient(90deg,#090912d9,#09091255,transparent);}
+.card-constellations{inset:auto auto 10.5cqw 1.8cqw;display:flex;flex-direction:row;gap:.45cqw;}
+.card-constellations .card-skill:not(.card-locked){opacity:1;background:color-mix(in srgb,var(--card-accent) 24%,#10101b);box-shadow:inset 0 0 0 2px var(--card-accent),0 0 10px color-mix(in srgb,var(--card-accent) 65%,transparent);}
+.card-constellations .card-locked{opacity:.42;filter:grayscale(.85);}
+@container (max-width:820px){.card-character-info{inset:auto 48px 12px 12px;padding:6px}.card-constellations{inset:auto auto 100px 15px;gap:4px}}
