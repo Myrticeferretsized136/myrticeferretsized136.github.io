@@ -303,4 +303,4 @@ dialog p { margin-block: 10px; }
 .uid-last-updated{font-size:12px;color:#b9aecb;white-space:nowrap;margin-right:8px}.uid-profile-header #profile-refresh{border-bottom:0}.uid-profile-stats{margin-bottom:20px}@media(max-width:560px){.uid-last-updated{white-space:normal;margin-right:0}}
 
 /* Legacy character portraits contain extra transparent padding. */
-.identity img.avatar[src*="AvatarIcon_Side_Xiao"],.uid-profile-identity img.avatar[src*="AvatarIcon_Side_Xiao"]{object-view-box:inset(23% 23% 5% 23%);object-fit:cover;object-position:center bottom;}
+.identity img.avatar[src*="AvatarIcon_Side_Xiao"],.uid-profile-identity img.avatar[src*="AvatarIcon_Side_Xiao"]{object-view-box:inset(17% 17% 5% 17%);object-fit:cover;object-position:center;}
