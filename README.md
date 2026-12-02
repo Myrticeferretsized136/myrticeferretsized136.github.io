@@ -16,7 +16,7 @@ The production project is `rtofktdkjdblvwozdwil`. From the project root, use `su
 ## Showcase lifecycle
 
 1. A visitor submits a supported UID on first import. The server derives an opaque profile ID and encrypts the full UID for future manual lookups. The encrypted value is stored in a service-role-only private schema. Public responses include only the last four digits.
-2. **Refresh Profile** uses the stored UID and updates the profile and all builds through a single transaction after a successful Enka response. The last successful snapshot stays available while waiting or after an error. For an older profile missing its UID, the server verifies the re-entered UID against the existing opaque ID before saving it.
+2. **Refresh Profile** uses the stored UID and updates the profile and upserts newly received complete builds through a single transaction after a successful Enka response. The last successful snapshot stays available while waiting or after an error. For an older profile missing its UID, the server verifies the re-entered UID against the existing opaque ID before saving it.
 3. Enka’s TTL and existing rate limits control repeat requests. Leyra retains snapshots until removal. No automated refresh or UID discovery runs. The scheduled job only deletes expired rate-limit rows.
 4. Use **Request removal** on a profile to submit it for review. In the Supabase SQL editor, review `public.leyra_removal_requests`. After verifying ownership or eligibility, run `select public.leyra_approve_removal('<opaque-profile-id>');` to remove the snapshot, delete its encrypted UID and block re-import.
 
@@ -37,6 +37,12 @@ Profile statistics and character friendship are optional Enka fields. The Theate
 [Enka cache guidance](https://github.com/EnkaNetwork/API-docs/blob/master/api.md#before-you-request) · [Enka privacy policy](https://enka.network/privacy-policy)
 
 The signed-in account menu keeps the optional header-name preference in Supabase Auth. Legacy shortcut IDs remain in existing account metadata for migration and grant no privileges. My Profile and Refresh Showcase use the verified primary account.
+
+## Saved builds
+
+Successful refreshes retain each character’s latest imported build and mark builds outside the current showcase as retained. Current Builds is a browser-local display preference. Named snapshots start private and copy stored gear and stats at save time. Only the currently verified creator can manage a snapshot. Unlinking hides the snapshots until that creator re-verifies ownership. Approved showcase removal and account deletion delete affected snapshots.
+
+Run `tests/saved-builds.sql` as a database admin against the migrated database to exercise persistence, ownership, visibility and deletion with rollback-only fixtures.
 
 ## Ownership and privacy
 

@@ -1,5 +1,5 @@
-import { api } from './api.mjs?v=20261201.7';
-import { connectAccountMenu } from './account-menu.mjs?v=20261201.7';
+import { api } from './api.mjs?v=20261202.43';
+import { connectAccountMenu } from './account-menu.mjs?v=20261202.10';
 import { icon } from './icons.mjs';
 
 const project = 'https://rtofktdkjdblvwozdwil.supabase.co';
@@ -49,6 +49,12 @@ function accountIdentity(user) {
   return { name, avatar };
 }
 
+let authClient;
+export async function accessToken() {
+  const { data } = await authClient?.getSession() ?? {};
+  return data?.session?.access_token;
+}
+
 export async function connectAccount() {
   const button = document.querySelector('#discord-account');
   if (!button) return;
@@ -76,7 +82,9 @@ export async function connectAccount() {
       if (!user || user.id !== owner) throw new Error('Sign in with Discord to continue.');
       const { data } = await auth.getSession();
       if (!data.session || data.session.user.id !== owner) throw new Error('Sign in again with Discord.');
-      return api('account', { operation, ...options }, data.session.access_token);
+      const response = await api('account', { operation, ...options }, data.session.access_token);
+      if (['verify', 'unlink', 'remove', 'restore'].includes(operation)) window.dispatchEvent(new Event('leyra:ownership'));
+      return response;
     },
     reauthenticate: beginSignIn,
     async accountDeleted() {
@@ -138,9 +146,12 @@ export async function connectAccount() {
       const { error } = await auth.exchangeCodeForSession(callback.code);
       if (error) showError('Discord sign-in could not be completed. Start sign-in again in this browser.');
     }
+    authClient = auth;
     auth.onAuthStateChange((_event, session) => {
+      const previous = user?.id;
       user = session?.user ?? null;
       render();
+      if (!initializing && previous !== user?.id) window.dispatchEvent(new Event('leyra:ownership'));
     });
     const { data, error } = await auth.getSession();
     if (error) throw error;

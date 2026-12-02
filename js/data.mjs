@@ -24,7 +24,7 @@ export function publicUid(lastFour) {
   return /^\d{4}$/.test(lastFour ?? '') ? `XXXXX${lastFour}` : '—';
 }
 
-export const release = {
+export const showcaseRelease = {
   version: '0.2.0 Alpha',
   date: '2026-12-01',
   title: 'The Showcase Update',
@@ -35,5 +35,16 @@ export const release = {
     Profiles: ['Endgame progress, account statistics, and character friendship badges.'],
     Account: ['Discord sign-in with persistent Supabase sessions and an account menu.'],
     Index: ['Saved public showcases with one-click manual refresh after Enka’s cooldown.'],
+  },
+};
+
+export const release = {
+  version: '0.2.2 Alpha',
+  date: '2026-12-02',
+  title: 'The Saved Builds Update',
+  summary: 'Keep earlier characters from your showcase and save named snapshots of your favorite builds.',
+  changes: {
+    Showcase: ['Refreshes retain the latest imported build for each character.', 'Current Builds shows only characters in the latest in-game showcase.'],
+    'Saved Builds': ['Verified owners can save multiple named snapshots per character.', 'Saved builds keep their original gear and stats when the profile refreshes.', 'Owners can rename, delete, or change visibility. Public builds have shareable links.'],
   },
 };

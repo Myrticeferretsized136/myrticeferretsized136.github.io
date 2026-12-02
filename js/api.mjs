@@ -1,6 +1,11 @@
 const endpoint = 'https://rtofktdkjdblvwozdwil.supabase.co/functions/v1/leyra';
 
 const messages = {
+  build_name_uid: 'Leave full UIDs out of build names.',
+  invalid_build_name: 'Enter a build name between 1 and 60 characters.',
+  saved_build_limit: 'This profile already has 100 saved builds.',
+  build_changed: 'This build was updated. Reopen it before saving a snapshot.',
+
   account_limit: 'You can link up to five verified Genshin accounts.',
   authentication_required: 'Sign in with Discord to continue.',
   recent_auth_required: 'Sign in again with Discord before deleting your account.',

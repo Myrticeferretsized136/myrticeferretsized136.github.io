@@ -1,4 +1,4 @@
-import { api } from './api.mjs?v=20261201.7';
+import { api } from './api.mjs?v=20261202.43';
 
 const builds = new Map();
 const lifetimes = new Map();
@@ -40,7 +40,7 @@ export async function loadShowcase(build) {
   entry.promise = api('profile', { id: playerId }).then(profile => {
     if (lifetimes.get(playerId) !== entry) return [];
     const showcase = profile.showcase ?? [];
-    for (const sibling of showcase) {
+    for (const sibling of showcase.slice(0, 6)) {
       if (sibling.id !== build.id) void loadBuild(sibling.id, playerId).catch(() => {});
     }
     return showcase;

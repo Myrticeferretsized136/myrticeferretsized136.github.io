@@ -1,16 +1,17 @@
-import { clearShowcase, loadBuild, loadShowcase } from './showcase-cache.mjs';
-import { characterSelector, personalCard } from './personal-card.mjs?v=20261202.25';
+import { clearShowcase, loadBuild, loadShowcase } from './showcase-cache.mjs?v=20261202.43';
+import { personalCard } from './personal-card.mjs?v=20261202.43';
 import { leaderboardsEnabled } from './features.mjs';
 import { connectProfileRefresh } from './profile-refresh.mjs?v=20261201.18';
 import { looksLikeUid } from './regions.mjs';
 import { connectTooltips } from './tooltips.mjs';
-import { connectAccount } from './auth.mjs?v=20261201.7';
-import { api } from './api.mjs?v=20261201.7';
-import { isPublicId } from './data.mjs?v=20261201.9';
+import { connectAccount, accessToken } from './auth.mjs?v=20261202.43';
+import { api } from './api.mjs?v=20261202.43';
+import { isPublicId } from './data.mjs?v=20261202.43';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
-import { downloadCard } from './card.mjs?v=20261202.33';
-import * as views from './views.mjs?v=20261202.42';
+import { downloadCard } from './card.mjs?v=20261202.43';
+import { connectSavedActions, connectSelector, currentFilter, paintCharacters, paintSaved } from './saved-builds.mjs?v=20261202.43';
+import * as views from './views.mjs?v=20261202.43';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
@@ -44,7 +45,7 @@ async function route(moveFocus = false) {
   disconnectTooltips = undefined;
   const version = ++routeVersion;
   const [section, rawId, extra] = location.hash.slice(1).split('/');
-  const page = pages.includes(section) ? section : section === 'builds' ? 'players' : 'home';
+  const page = pages.includes(section) ? section : ['builds', 'saved'].includes(section) ? 'players' : 'home';
   const id = routeKey(rawId, extra);
   const isCurrent = () => version === routeVersion;
   for (const link of nav.querySelectorAll('a')) {
@@ -60,8 +61,8 @@ async function route(moveFocus = false) {
   try {
     if (section === 'leaderboards' && !leaderboardsEnabled) {
       content.innerHTML = views.errorPage('Leaderboards are temporarily unavailable.');
-    } else if (section === 'builds') {
-      const build = id ? await loadBuild(id) : null;
+    } else if (section === 'builds' || section === 'saved') {
+      const build = id ? await (section === 'saved' ? savedRequest('get', { id }) : loadBuild(id)) : null;
       if (!isCurrent()) return;
       content.innerHTML = views.build(build, cardSettings, buildView);
       if (build) connectBuild(build, isCurrent);
@@ -195,13 +196,19 @@ function connectImport(form, isCurrent) {
   });
 }
 
+async function savedRequest(operation, options) {
+  await authReady;
+  return api('saved', { operation, ...options }, await accessToken());
+}
+
 function connectProfile(player, isCurrent) {
   const panel = content.querySelector('#profile-builds');
-  if (panel && player.showcase?.length) {
+  if (panel) {
     const target = panel.querySelector('#profile-build-content');
     const selector = panel.querySelector('nav');
-    for (const button of panel.querySelectorAll('[data-scroll]')) button.addEventListener('click', () => selector.scrollBy({left:Number(button.dataset.scroll)*Math.max(84,selector.clientWidth*.8),behavior:'smooth'}));
-    selector.addEventListener('wheel', event => { if(selector.scrollWidth <= selector.clientWidth || Math.abs(event.deltaX)>Math.abs(event.deltaY)) return; const max=selector.scrollWidth-selector.clientWidth; if((event.deltaY<0&&selector.scrollLeft<=0)||(event.deltaY>0&&selector.scrollLeft>=max-1))return; event.preventDefault(); selector.scrollLeft+=event.deltaY; },{passive:false});
+    const toggle = content.querySelector('[data-current-builds]');
+    const status = panel.querySelector('#profile-characters-status');
+    connectSelector(selector);
     let selection = 0;
     let activeId;
     let pendingId;
@@ -261,13 +268,43 @@ function connectProfile(player, isCurrent) {
       const id = routeKey(link.hash.split('/')[1]);
       if (id) void select(id);
     });
-    void select(player.showcase[0].id).then(async () => {
-      for (const sibling of player.showcase.slice(1)) {
+    const updateSelection = () => {
+      paintCharacters(selector, player.showcase ?? [], { id: activeId }, status);
+      const visible = [...selector.querySelectorAll('a')].map(link => routeKey(link.hash.split('/')[1]));
+      if (!visible.length) {
+        selection++;
+        pendingId = activeId = undefined;
+        target.removeAttribute('aria-busy');
+        target.replaceChildren();
+        disconnectTooltips?.();
+      } else if (!visible.includes(activeId) || (pendingId && !visible.includes(pendingId))) {
+        pendingId = activeId = undefined;
+        void select(visible[0]);
+      }
+    };
+    currentFilter(toggle, updateSelection);
+    updateSelection();
+    void (async () => {
+      for (const sibling of (player.showcase ?? []).slice(1, 6)) {
         if (!isCurrent()) break;
         await prepare(sibling.id).catch(() => {});
       }
-    });
+    })();
   }
+  const saved = content.querySelector('#saved-profile-builds');
+  void savedRequest('list', { id: player.id }).then(result => {
+    if (!isCurrent()) return;
+    if (!result.builds.length) {
+      saved.textContent = result.canManage ? 'Open a character build to save a named snapshot.' : 'No public saved builds.';
+      return;
+    }
+    const list = document.createElement('nav');
+    list.className = 'character-selector';
+    list.setAttribute('aria-label', 'Saved builds');
+    paintSaved(list, result.builds);
+    connectSelector(list);
+    saved.replaceChildren(list);
+  }).catch(error => { if (isCurrent()) saved.textContent = error.message; });
   disconnectRefresh = connectProfileRefresh(content.querySelector('#profile-refresh'), player, async () => {
     clearShowcase(player.id);
     await route();
@@ -338,19 +375,41 @@ function connectBuild(build, isCurrent, embedded = false) {
       button.disabled = false;
     }
   });
-  content.querySelector('#share-build').addEventListener('click', async () => {
+  content.querySelector('#share-build')?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(new URL('#builds/' + encodeURIComponent(build.id), location.href).href);
+      await navigator.clipboard.writeText(new URL(`#${build.savedName ? 'saved' : 'builds'}/${encodeURIComponent(build.id)}`, location.href).href);
       status.textContent = 'Build link copied.';
     } catch {
       status.textContent = 'Unable to copy the build link.';
     }
   });
-  if (!embedded && build.playerId) {
-    void loadShowcase(build).then(showcase => {
-      if (isCurrent() && showcase.length) content.querySelector('#build-characters').innerHTML = characterSelector(showcase, build);
+  if (!build.playerId) return;
+  const selector = content.querySelector('#build-characters');
+  if (selector) connectSelector(selector);
+  if (!embedded && !build.savedName) {
+    let characters = [build];
+    const renderCharacters = () => paintCharacters(selector, characters, build);
+    currentFilter(content.querySelector('[data-current-builds]'), renderCharacters);
+    renderCharacters();
+    void loadShowcase(build).then(result => {
+      if (isCurrent() && result.length) {
+        characters = result;
+        renderCharacters();
+      }
     }).catch(() => {});
   }
+
+  void savedRequest('list', { id: build.playerId }).then(result => {
+    if (!isCurrent()) return;
+    if (build.savedName && selector) paintSaved(selector, result.builds, build);
+    if (!result.canManage || (build.savedName && !build.canManage)) return;
+    connectSavedActions(content.querySelector('#saved-build-actions'), build, savedRequest, (action, response) => {
+      if (!isCurrent()) return;
+      if (action === 'create') location.hash = `saved/${response.id}`;
+      else if (action === 'delete') location.hash = `players/${build.playerId}`;
+      else void route();
+    });
+  }).catch(() => {});
 }
 
 toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') === 'false'));
@@ -385,7 +444,10 @@ document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   content.focus();
 });
-void connectAccount();
+const authReady = connectAccount();
+window.addEventListener('leyra:ownership', () => {
+  if (/^#(?:players|builds|saved)\//.test(location.hash)) queueMicrotask(() => void route());
+});
 window.addEventListener('hashchange', () => void route(true));
 function focusRefresh() {
   const section = content.querySelector('#profile-refresh');

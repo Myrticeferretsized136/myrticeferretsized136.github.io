@@ -1,3 +1,4 @@
+import { savedRequest } from './saved.mjs';
 import { accountRequest } from './account.mjs';
 import { leaderboardsEnabled } from '../../../js/features.mjs';
 import { gameMetadata } from '../../../js/game.mjs';
@@ -187,12 +188,16 @@ async function importShowcase(body, client, restoreAccount = null) {
   if (outcome.error) return reply(outcome.error, outcome.status, { retryAt: outcome.retryAt });
   const { raw, retryAt } = outcome;
   if (raw.profileUnavailable) return reply('profile_unavailable', 404, { retryAt });
-  if (!Array.isArray(raw.avatarInfoList) || !raw.avatarInfoList.length) return reply('showcase_unavailable', 404, { retryAt });
+  const explicitEmpty = refreshing && Array.isArray(raw.avatarInfoList) && raw.avatarInfoList.length === 0 &&
+    Array.isArray(raw.playerInfo?.showAvatarInfoList) && raw.playerInfo.showAvatarInfoList.length === 0;
+  if (!explicitEmpty && !raw.avatarInfoList?.length) return reply('showcase_unavailable', 404, { retryAt });
   const profile = normalizeShowcase(raw, uid, metadata);
-  if (!profile?.builds.length) return reply('build_data_unavailable', 503, { retryAt });
+  if (!profile) return reply('build_data_unavailable', 503, { retryAt });
   const { builds, ...player } = profile;
-  const portable = await Promise.all(builds.map(async build => ({
-    ...build, id: await opaque('b', `${id}:${build.characterId}`),
+  const complete = builds.filter(build => build.complete);
+  if (!complete.length && !explicitEmpty) return reply('build_data_unavailable', 503, { retryAt });
+  const portable = await Promise.all(complete.map(async ({ characterId, payload, totalCv }) => ({
+    characterId, payload, totalCv, id: await opaque('b', `${id}:${characterId}`),
   })));
   const payload = {
     p_id: id, p_player: player, p_builds: portable, p_ttl: Math.max(60, raw.ttl),
@@ -212,6 +217,7 @@ async function handle(request) {
   const body = await requestBody(request);
   if (!body) return failure('invalid_request', 400);
   const action = body.action;
+  if (action === 'saved') return savedRequest(request, body, { project, serviceKey, rpc, limit, opaque, send, failure });
   if (action === 'account') return accountRequest(request, body, {
     project, serviceKey, rpc, limit, opaque, lookupEnka, send, failure,
     restore: (account, client) => importShowcase(body, client, account),

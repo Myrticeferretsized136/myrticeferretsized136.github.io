@@ -7,7 +7,7 @@ const statusCodes = {
   already_verified: 409, account_limit: 409, proof_not_found: 409, deletion_pending: 409, invalid_request: 400,
 };
 
-async function accountIdentity(request, project, serviceKey) {
+export async function accountIdentity(request, project, serviceKey) {
   const authorization = request.headers.get('authorization');
   if (!authorization?.startsWith('Bearer ')) return null;
   const token = authorization.slice(7);

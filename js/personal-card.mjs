@@ -1,5 +1,5 @@
 import { artifactCV, artifactRating, buildCV, slots } from './cv.mjs';
-import { publicUid } from './data.mjs?v=20261201.5';
+import { publicUid } from './data.mjs?v=20261202.43';
 import { gameAsset, isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.9';
 
@@ -57,10 +57,20 @@ function stars(rarity) {
     ? `<span class="card-rarity" aria-label="${rarity} stars">${'★'.repeat(rarity)}</span>` : '';
 }
 
+function dateOnly(value) {
+  return Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString('en-GB', { dateStyle: 'medium' }) : '—';
+}
+
 export function characterSelector(builds, selected) {
-  return builds.map(build => `<a class="portrait-choice" href="#builds/${encodeURIComponent(build.id)}"
-    title="${cardText(build.name)}" aria-label="${cardText(build.name)}"${build.id === selected.id ? ' aria-current="true"' : ''}>
-    ${asset(build.portrait ?? build.artwork, 'selector-image')}<span>${cardText(build.name)}</span></a>`).join('');
+  return builds.map(build => {
+    const saved = build.id?.startsWith('s-');
+    const label = build.savedName ?? build.name;
+    return `<a class="portrait-choice${saved ? ' saved-portrait-choice' : ''}" href="#${saved ? 'saved' : 'builds'}/${encodeURIComponent(build.id)}"
+      title="${cardText(label)}" aria-label="${cardText(label)}"${build.id === selected?.id ? ' aria-current="true"' : ''}>
+      ${asset(build.portrait ?? build.artwork, 'selector-image')}<span>${cardText(label)}</span>
+      ${saved ? `<small>${cardText(dateOnly(build.savedAt))}${build.public ? '' : ' · Private'}</small>` : `${build.current === false ? '<small>Retained</small>' : ''}
+      `}</a>`;
+  }).join('');
 }
 
 export function personalCard(build, settings) {
@@ -110,5 +120,5 @@ export function personalCard(build, settings) {
         : `<p class="card-unavailable">${slot} · No artifact reported</p>`}</section>`).join('')}
     </div>
     <footer class="personal-card-foot"><span>${identification.map(cardText).join(' · ')}</span><span>${stamp ? `Updated ${cardText(stamp)}` : 'leyraindex.github.io'}</span><span class="card-footer-brand"><img src="assets/leyra.svg" alt=""> Leyra.</span></footer>
-  </article></div>${data.incomplete && build.playerId ? `<p class="card-refresh-note">This snapshot is missing artifact values. <a href="#players/${encodeURIComponent(build.playerId)}">Refresh the player profile</a> to retrieve the latest showcase.</p>` : ''}`;
+  </article></div>${data.incomplete && build.playerId && !build.savedName ? `<p class="card-refresh-note">This snapshot is missing artifact values. <a href="#players/${encodeURIComponent(build.playerId)}">Refresh the player profile</a> to retrieve the latest showcase.</p>` : ''}`;
 }

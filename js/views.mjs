@@ -1,9 +1,9 @@
-import { personalCard, characterSelector } from './personal-card.mjs?v=20261201.13';
+import { personalCard, characterSelector } from './personal-card.mjs?v=20261202.43';
 import { leaderboardsEnabled } from './features.mjs';
 import { regionLabel, regions } from './regions.mjs';
 import { gameDetails, tooltipAttributes } from './tooltips.mjs';
 import { artifactCV, artifactRating, buildCV } from './cv.mjs';
-import { isPublicId, publicUid, release, previousRelease } from './data.mjs?v=20261201.9';
+import { isPublicId, publicUid, release, showcaseRelease, previousRelease } from './data.mjs?v=20261202.43';
 import { isGameAsset } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 
@@ -207,9 +207,14 @@ export function profile(player) {
       </div>
       <div class="uid-profile-stats">${[['Adventure Rank',player?.rank,'AR'],['World Level',player?.stats?.worldLevel,'WL'],['Achievements',player?.stats?.achievements,'Achievement'],['Max Friendship',player?.stats?.maxFriendship,'Friendship_Level']].map(([label,value,symbol])=>`<div><span class="uid-stat-icon" aria-hidden="true">${symbol === 'AR' || symbol === 'WL' ? symbol : `<img src="assets/icons/profile/Icon_Profile_${symbol}.webp" alt="" width="24" height="24">`}</span><strong>${escapeText(value == null ? '—' : new Intl.NumberFormat('en-GB').format(value))}</strong><span>${label}</span></div>`).join('')}</div>
       ${player ? endgame(player.stats) : ''}
-      <h2>Character Builds</h2>
-      ${player?.showcase?.length ? `<div id="profile-builds"><div class="profile-character-strip"><button type="button" class="button" data-scroll="-1" aria-label="Previous characters">‹</button><nav class="character-selector" aria-label="Showcase characters">${characterSelector(player.showcase, player.showcase[0])}</nav><button type="button" class="button" data-scroll="1" aria-label="Next characters">›</button></div><div id="profile-build-content"></div></div>`
-        : empty('builds', 'No public builds available', 'Public character builds appear here once they’re indexed.')}
+      ${player ? `<div class="build-section-heading"><h2>Character Builds</h2>
+        <label class="current-builds-toggle"><input type="checkbox" data-current-builds> Current Builds</label></div>
+        <div id="profile-builds"><div class="profile-character-strip">
+          <nav class="character-selector" aria-label="Showcase characters">${characterSelector(player.showcase ?? [])}</nav>
+        </div><p id="profile-characters-status" role="status"></p><div id="profile-build-content"></div></div>
+        <section class="saved-build-section"><h2>Saved Builds</h2>
+          <div id="saved-profile-builds" aria-live="polite">${status('Loading saved builds…')}</div>
+        </section>` : ''}
     </section>
     ${player ? `<section class="panel directory">
       <div class="details"><button id="request-removal" class="button">Request removal</button><p id="removal-status" role="status"></p></div>
@@ -239,9 +244,14 @@ export function build(build, settings, mode = 'card', embedded = false) {
   const player = `${escapeText(build.playerName)} · ${publicUid(build.uidLastFour)} · ${regionLabel(build.region)}`;
   const score = total === null ? '—' : total.toFixed(1);
   const gameCharacter = build.characterId?.replace(/^c-/, '');
-  return `${embedded ? '' : `<a class="back" href="${url('players', build.playerId)}">Player profile</a><h1 class="sr-only">${escapeText(build.name)}</h1>`}
+  return `${embedded ? '' : `<a class="back" href="${url('players', build.playerId)}">Player profile</a>
+    <h1 class="${build.savedName ? 'saved-title' : 'sr-only'}">${escapeText(build.savedName ?? build.name)}</h1>`}
+    ${build.savedName ? `<p class="saved-build-caption">Saved ${date(build.savedAt)} · ${build.public ? 'Public' : 'Private'}</p>` : ''}
+    ${!build.savedName && build.current === false ? '<p class="saved-build-caption">Previously imported · Retained build</p>' : ''}
+    ${!embedded ? `<div class="build-section-heading"><h2>${build.savedName ? 'Saved Builds' : 'Character Builds'}</h2>
+      ${build.savedName ? '' : '<label class="current-builds-toggle"><input type="checkbox" data-current-builds> Current Builds</label>'}</div>` : ''}
     <div class="build-switcher">
-      ${embedded ? '' : `<nav class="character-selector" id="build-characters" aria-label="Showcase characters">${characterSelector([build], build)}</nav>`}
+      ${embedded ? '' : `<nav class="character-selector" id="build-characters" aria-label="${build.savedName ? 'Saved builds' : 'Showcase characters'}">${characterSelector([build], build)}</nav>`}
       <div class="build-view-switch" role="group" aria-label="Showcase view">
         <button class="button" data-build-view="card" type="button" aria-pressed="${mode === 'card'}">Card View</button>
         <button class="button" data-build-view="detail" type="button" aria-pressed="${mode === 'detail'}">Detailed View</button>
@@ -290,10 +300,10 @@ export function build(build, settings, mode = 'card', embedded = false) {
     </div>
     <div class="actions card-actions">
       <button id="export-card" class="button primary" type="button">Download PNG</button>
-      <button id="share-build" class="button" type="button">Share</button>
+      ${!build.savedName || build.public ? '<button id="share-build" class="button" type="button">Share</button>' : ''}
       <button id="display-card" class="button" type="button" aria-haspopup="dialog">Display settings</button>
-      ${/^\d+$/.test(gameCharacter?.split('-')[0] ?? '') ? `<a class="button" href="https://gi.yatta.moe/en/avatar/${gameCharacter.split('-')[0]}/" target="_blank" rel="noopener noreferrer">Character Guide</a>` : ''}
       ${leaderboardsEnabled ? `<a class="button" href="${url('leaderboards', build.characterId)}">Leaderboard</a>` : ''}
+      <span id="saved-build-actions" class="actions"></span>
       <span id="build-status" role="status"></span>
     </div>
     <aside id="game-tooltip" class="game-tooltip" aria-label="Enka game details" hidden>
@@ -319,9 +329,9 @@ export function changelog() {
       <h2>${release.title}</h2><p>${release.summary}</p>
       ${Object.entries(release.changes).map(([category, items]) => `<h3>${category}</h3><ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>`).join('')}
     </article>
-    <article class="panel details prose directory"><div class="release-meta">
-      <span class="version">v${previousRelease.version}</span><time datetime="${previousRelease.date}">${date(previousRelease.date)}</time></div>
-      <h2>${previousRelease.title}</h2><p>${previousRelease.summary}</p></article>`;
+    ${[showcaseRelease, previousRelease].map(entry => `<article class="panel details prose directory"><div class="release-meta">
+      <span class="version">v${entry.version}</span><time datetime="${entry.date}">${date(entry.date)}</time></div>
+      <h2>${entry.title}</h2><p>${entry.summary}</p></article>`).join('')}`;
 }
 
 export function about() {
@@ -330,7 +340,7 @@ export function about() {
       <h2>A closer look at your builds</h2>
       <p>Leyra is an independent, unofficial, non-commercial Genshin Impact fan project for browsing player profiles worldwide, character showcases, and the stats and artifacts behind each build.</p>
       <h2>Public profiles and privacy</h2>
-      <p>Leyra keeps the last successful snapshot of a manually imported public showcase. Anyone can request a manual refresh when Enka’s cooldown ends. Full UIDs are encrypted and used on the server for refresh. Player names and the last four UID digits are public, and share links use opaque identifiers. Use the removal request on a profile to ask Leyra to suppress future imports.</p>
+      <p>Leyra keeps the latest imported build for each character. Verified owners can save named snapshots and choose who can view them. Anyone can request a manual refresh when Enka’s cooldown ends. Full UIDs are encrypted and used on the server for refresh. Player names and the last four UID digits are public, and share links use opaque identifiers. Use the removal request on a profile to ask Leyra to suppress future imports.</p>
       <h2>Credits</h2>
       <p>Genshin Impact and its game content belong to <a href="https://www.hoyoverse.com/">HoYoverse</a>. <a href="https://enka.network/">Enka Network</a> provides public showcase data, game metadata, and Tooltips v2. Tooltip descriptions and game data come from <a href="https://gi.yatta.moe/">Project Amber</a>.</p>
       <p>Leyra has no affiliation with HoYoverse.</p>

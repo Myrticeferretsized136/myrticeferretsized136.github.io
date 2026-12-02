@@ -1,9 +1,9 @@
 import { isGameAsset } from './game.mjs';
-import { personalCard } from './personal-card.mjs?v=20261201.13';
+import { personalCard } from './personal-card.mjs?v=20261202.43';
 
 const width = 1200;
 
-const stylesheet = new URL('../assets/build-card.css?v=20261202.33', import.meta.url);
+const stylesheet = new URL('../assets/build-card.css?v=20261202.43', import.meta.url);
 
 async function inlineImage(image) {
   if (image.classList.contains('card-footer-brand')) return;

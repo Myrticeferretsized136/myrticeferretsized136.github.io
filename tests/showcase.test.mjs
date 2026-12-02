@@ -54,7 +54,7 @@ test('Enka parser masks UIDs, deduplicates characters and rejects malformed equi
   const incomplete = fixture();
   incomplete.avatarInfoList[0].equipList.splice(0, 1);
   assert.equal(normalizeShowcase(incomplete, uid, metadata).builds[0].totalCv, null);
-  assert.equal(normalizeShowcase({ ...fixture(), avatarInfoList: [] }, uid, metadata), null);
+  assert.deepEqual(normalizeShowcase({ ...fixture(), avatarInfoList: [] }, uid, metadata).currentCharacters, []);
   assert.equal(normalizeShowcase({ ...fixture(), profileUnavailable: true }, uid, metadata), null);
 });
 
@@ -104,17 +104,13 @@ test('profile normalization preserves reported stats, zero values and optional f
   const updatedAt = '2026-12-01T10:00:00Z';
   const nextRefreshAt = '2026-12-01T10:05:00Z';
   const html = profile({ ...player, updatedAt, nextRefreshAt, showcase: [player.builds[0].payload] });
-  assert.match(html, /Spiral Abyss[\s\S]*Imaginarium Theater[\s\S]*Menacing[\s\S]*3m 41s[\s\S]*Character showcase/);
-  assert.match(html, /Next Refresh Available/);
-  assert.match(html, /friendship-max/);
+  assert.match(html, /Spiral Abyss[\s\S]*Imaginarium Theater[\s\S]*Menacing[\s\S]*3m 41s[\s\S]*Character Builds/);
+  assert.match(html, /Last updated/);
   assert.doesNotMatch(html, /Snapshot expires/);
   assert.doesNotMatch(profile({ name: 'Legacy fixture' }), /undefined/);
-  assert.match(build(player.builds[0].payload), /Friendship Lv\. 10/);
 });
 
-test('Shared card markup highlights only valid max friendship and links legacy snapshots to refresh', () => {
-  assert.match(personalCard({ friendship: 10 }), /friendship-max/);
-  assert.doesNotMatch(personalCard({ friendship: null }), /card-heart/);
+test('Shared card markup links legacy snapshots to refresh', () => {
   const old = personalCard({ playerId: 'player-id', artifacts: { Flower: { name: 'Artifact' } } });
   assert.match(old, /Main stat unavailable/);
   assert.match(old, /#players\/player-id/);

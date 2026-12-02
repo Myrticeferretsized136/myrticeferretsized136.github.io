@@ -30,10 +30,14 @@ function equipmentStat(stat, property, english) {
   return [label, percent.test(key) ? `${value}%` : value];
 }
 
+function avatarKey(avatar, metadata) {
+  const variant = `${avatar.avatarId}-${avatar.skillDepotId}`;
+  return Object.hasOwn(metadata.avatars, variant) ? variant : String(avatar.avatarId);
+}
+
 function avatarBuild(avatar, metadata) {
   const english = metadata.locs.en;
-  const variant = `${avatar.avatarId}-${avatar.skillDepotId}`;
-  const key = Object.hasOwn(metadata.avatars, variant) ? variant : String(avatar.avatarId);
+  const key = avatarKey(avatar, metadata);
   const entry = metadata.avatars[key];
   const character = entry && characterRecord(key, entry, english);
   if (!character) return null;
@@ -81,7 +85,7 @@ function avatarBuild(avatar, metadata) {
     };
     const setName = english[flat.setNameTextHashMap] ?? english[metadata.relics?.Sets?.[item?.SetId]?.Name];
     if (setName) sets.set(setName, (sets.get(setName) ?? 0) + 1);
-    if (!main || !level || !rarity || !itemId) validEquipment = false;
+    if (!main || !level || !rarity || !itemId || artifacts[slot].substats === null) validEquipment = false;
   }
   const level = integer(Number(avatar.propMap?.[4001]?.val), 1, 100);
   const constellations = Math.min(6, Array.isArray(avatar.talentIdList) ? avatar.talentIdList.length : 0);
@@ -100,19 +104,22 @@ function avatarBuild(avatar, metadata) {
     constellationIcons: (entry.Consts ?? []).map(gameAsset),
     setBonuses: [...sets].filter(([, count]) => count >= 2).map(([name, count]) => `${count >= 4 ? 4 : 2}-piece · ${name}`),
   };
-  const totalCv = validEquipment && level && weapon?.level && weapon.itemId ? buildCV(payload) : null;
-  return { characterId: character.id, totalCv, payload };
+  const complete = Boolean(validEquipment && level && weapon?.level && weapon.itemId);
+  return { characterId: character.id, totalCv: complete ? buildCV(payload) : null, payload, complete };
 }
 
 export function normalizeShowcase(response, uid, metadata) {
   const player = response?.playerInfo;
   if (response?.profileUnavailable || typeof player?.nickname !== 'string') return null;
-  if (!Array.isArray(response.avatarInfoList) || !response.avatarInfoList.length) return null;
+  if (!Array.isArray(response.avatarInfoList)) return null;
   const buildMap = new Map();
+  const currentCharacters = new Set();
   for (const item of response.avatarInfoList.slice(0, 30)) {
-    if (!item || !Array.isArray(item.equipList)) continue;
+    if (!Number.isSafeInteger(item?.avatarId)) continue;
+    currentCharacters.add(`c-${avatarKey(item, metadata)}`);
+    if (!Array.isArray(item.equipList)) continue;
     const build = avatarBuild(item, metadata);
-    if (build && !buildMap.has(build.characterId)) buildMap.set(build.characterId, build);
+    if (build && (!buildMap.has(build.characterId) || (build.complete && !buildMap.get(build.characterId).complete))) buildMap.set(build.characterId, build);
   }
   return {
     uidLastFour: uid.slice(-4),
@@ -141,6 +148,7 @@ export function normalizeShowcase(response, uid, metadata) {
     avatar: gameAsset(metadata.pfps?.[player.profilePicture?.id]?.IconPath) ??
       gameAsset(metadata.avatars[player.profilePicture?.avatarId]?.SideIconName),
     namecard: gameAsset(metadata.namecards?.[player.nameCardId ?? player.namecardId]?.Icon),
+    currentCharacters: [...currentCharacters],
     builds: [...buildMap.values()],
   };
 }
