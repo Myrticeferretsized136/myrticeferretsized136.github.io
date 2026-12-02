@@ -296,3 +296,6 @@ dialog p { margin-block: 10px; }
 .profile-character-strip .selector-image{object-fit:cover;object-position:center;box-sizing:border-box;padding:0;object-view-box:inset(12% 12% 0% 12%);}
 
 .profile-character-strip .selector-image{object-view-box:inset(20% 12% 0% 12%);object-position:center bottom;}
+
+/* Compact native horizontal scrollbar for character builds */
+.profile-character-strip>button[data-scroll]{display:none}.profile-character-strip nav.character-selector{scrollbar-width:thin;scrollbar-color:#777080 transparent;padding-bottom:12px}.profile-character-strip nav::-webkit-scrollbar{display:block;height:5px}.profile-character-strip nav::-webkit-scrollbar-track{background:transparent}.profile-character-strip nav::-webkit-scrollbar-thumb{background:#777080;border-radius:8px}.profile-character-strip nav::-webkit-scrollbar-thumb:hover{background:#a69ab8}
