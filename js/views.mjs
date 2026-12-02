@@ -200,12 +200,11 @@ export function profile(player) {
         <label class="input-wrap" data-legacy-uid hidden>${icon('search')}<span class="sr-only">Genshin UID</span>
           <input name="uid" inputmode="numeric" pattern="[0-9]{9,10}" maxlength="10" autocomplete="off" placeholder="Genshin UID">
         </label>
-        <button type="submit" class="button primary" id="refresh-profile">Refresh</button>
+        <span class="uid-last-updated">Last updated: ${escapeText(timestamp(player.updatedAt))}</span><button type="submit" class="button primary" id="refresh-profile">Refresh</button>
         <p class="form-status" role="status"></p>
       </form>` : ''}
       </div>
       <div class="uid-profile-stats">${[['Adventure Rank',player?.rank,'AR'],['World Level',player?.stats?.worldLevel,'WL'],['Achievements',player?.stats?.achievements,'Achievement'],['Max Friendship',player?.stats?.maxFriendship,'Friendship_Level']].map(([label,value,symbol])=>`<div><span class="uid-stat-icon" aria-hidden="true">${symbol === 'AR' || symbol === 'WL' ? symbol : `<img src="assets/icons/profile/Icon_Profile_${symbol}.webp" alt="" width="24" height="24">`}</span><strong>${escapeText(value == null ? '—' : new Intl.NumberFormat('en-GB').format(value))}</strong><span>${label}</span></div>`).join('')}</div>
-      <div class="uid-profile-times"><span>Last updated: ${escapeText(timestamp(player?.updatedAt))}</span><span>Next refresh: ${escapeText(timestamp(player?.nextRefreshAt))}</span></div>
       ${player ? endgame(player.stats) : ''}
       <h2>Character Builds</h2>
       ${player?.showcase?.length ? `<div id="profile-builds"><div class="profile-character-strip"><button type="button" class="button" data-scroll="-1" aria-label="Previous characters">‹</button><nav class="character-selector" aria-label="Showcase characters">${characterSelector(player.showcase, player.showcase[0])}</nav><button type="button" class="button" data-scroll="1" aria-label="Next characters">›</button></div><div id="profile-build-content"></div></div>`
