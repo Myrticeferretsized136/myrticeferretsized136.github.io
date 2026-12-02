@@ -3,7 +3,7 @@ import { personalCard } from './personal-card.mjs?v=20261201.13';
 
 const width = 1200;
 
-const stylesheet = new URL('../assets/build-card.css?v=20261202.27', import.meta.url);
+const stylesheet = new URL('../assets/build-card.css?v=20261202.29', import.meta.url);
 
 async function inlineImage(image) {
   if (image.classList.contains('card-footer-brand')) return;
