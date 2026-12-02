@@ -10,7 +10,7 @@ import { isPublicId } from './data.mjs?v=20261201.9';
 import { catalogue } from './game.mjs';
 import { icon } from './icons.mjs?v=20261201.2';
 import { downloadCard } from './card.mjs?v=20261202.33';
-import * as views from './views.mjs?v=20261202.34';
+import * as views from './views.mjs?v=20261202.36';
 
 const content = document.querySelector('#content');
 const nav = document.querySelector('#navigation');
